@@ -26,18 +26,30 @@ From now on, in **every** project, Claude does all of this by itself:
 
 ## Other AIs (Codex, Gemini, Cursor…)
 
-These need a short setup **in each project**:
+These need a short setup **in each project**. On Windows, use **Git Bash**.
 
-1. Unzip `keelcode.zip` into your **home folder** (not inside your project).
-2. Open your AI **inside your project folder**.
-3. Paste this message:
-   ```
-   Install KeelCode from ~/keelcode
-   into this project by running its install.sh with --target . --hooks
-   Then run the keelcode-discover skill and the keelcode-verify skill.
-   ```
+**1. Download KeelCode (once):**
+```
+git clone https://github.com/kenzodevz/keelcode ~/keelcode
+```
 
-💡 Small or free AI model? Add `--tier small` after `--hooks`.
+**2. Add it to your project** (go to your project folder first, `cd my-project`):
+
+| Your AI | Type |
+| --- | --- |
+| Codex | `bash ~/keelcode/install.sh --target . --agents codex --hooks` |
+| Gemini CLI | `bash ~/keelcode/install.sh --target . --agents gemini --hooks` |
+| Cursor, Copilot, several AIs | `bash ~/keelcode/install.sh --target . --agents all --hooks` |
+
+**3. Open your AI in the project and type (first time only):**
+```
+Run the keelcode-discover skill, then the keelcode-verify skill.
+```
+
+Then just ask for what you want in normal words, as below.
+
+💡 Small or free AI model? Add `--tier small` at the end of step 2.
+🔄 Update later: `git -C ~/keelcode pull`, then repeat step 2. Your notes and lessons are kept.
 
 ---
 

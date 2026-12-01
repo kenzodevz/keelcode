@@ -81,9 +81,20 @@ Publishing your own fork? Replace `kenzodevz` with your GitHub user name in `.cl
 Requirements: `bash` and standard Unix tools. `python3` is used only to merge an existing `.gemini/settings.json`. On Windows, run from Git Bash or WSL (symlinks fall back to copies automatically).
 
 ```bash
-git clone <this-repo> ~/keelcode           # or unzip the release
-~/keelcode/install.sh --target path/to/your-project
+git clone https://github.com/kenzodevz/keelcode ~/keelcode   # once
+cd path/to/your-project
+bash ~/keelcode/install.sh --target . --hooks                 # each project
 ```
+
+Per agent:
+
+```bash
+bash ~/keelcode/install.sh --target . --agents codex --hooks    # OpenAI Codex
+bash ~/keelcode/install.sh --target . --agents gemini --hooks   # Gemini CLI
+bash ~/keelcode/install.sh --target . --agents all --hooks      # every supported agent
+```
+
+Then, in your AI, once per project: *"Run the keelcode-discover skill, then the keelcode-verify skill."* Update later with `git -C ~/keelcode pull`, then run the install line again; project notes are kept.
 
 Options:
 
