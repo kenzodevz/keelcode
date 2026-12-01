@@ -1,0 +1,3 @@
+# KeelCode: load the core instructions into every Aider session.
+read:
+  - AGENTS.md

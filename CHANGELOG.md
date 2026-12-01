@@ -1,0 +1,72 @@
+# Changelog
+
+## 2.3.0 — 2026-12-01
+- **`keelcode-tdd` rewritten in original words**, with new examples: a percentage discount, a password made only of spaces, and table-driven Go. The behaviour and rules are unchanged: failing test first, least code to pass, full suite, tidy only while green, the fixed exceptions, the excuse table, stop signs, a done checklist and the result format. `references/writing-good-tests.md` was rewritten the same way. KeelCode is now entirely original work under its own MIT licence, so the third-party notice files are removed.
+
+## 2.2.1 — 2026-12-01
+- Added `LICENSE`: MIT, © 2026 Mark Operiano. The author is set in `plugin.json` and `marketplace.json`, and credited in the README and INSTALL.
+
+## 2.2.0 — 2026-12-01
+- **Help for new users.** The `keelcode-help` skill answers "help", "what can you do?" or "how do I use this?" in plain words, with examples for this project and its status. It's routed automatically by the startup hook and the core rules.
+- **`keelcode help`** is now a friendly guide; the full technical list moved to `keelcode commands`.
+- **`keelcode status`** shows whether the project is set up, whether the profile and checks are ready, the last check result, the number of lessons, learning mode, past-chat learning, a handoff note if one exists, and the next step. `keelcode verify` now saves its result to `.agents/project/last-verify.txt` (git-ignored).
+- New eval `help-request-explains`.
+
+## 2.1.0 — 2026-12-01
+- **Renamed to KeelCode.** Plugin and marketplace `keelcode`, skills `keelcode-*`, helper `bash .agents/scripts/keelcode <command>`, markers `<!-- keelcode:begin -->`, opt-out `.keelcode-off`, guard exception `keelcode-allow:`, CI file `keelcode-guards.yml`.
+- Upgrading from Keel 2.0 (`keel-*`) or 1.x (`ae-*`) is automatic. Old blocks, skills, agents, scripts and adapter files are replaced, and project notes are kept. `.keel-off`, `.aes-off`, `keel-allow:` and `ae-allow:` still work.
+
+## 2.0.0 — 2026-12-01
+- **Renamed to Keel.** Plugin `keel`, marketplace `keel`, skills `keel-*`, helper `bash .agents/scripts/keel <command>`, markers `<!-- keel:begin -->`, opt-out file `.keel-off`, guard exception `keel-allow:`, CI file `keel-guards.yml`.
+- **Upgrading from 1.x** happens automatically: re-running the installer, or `keel-setup`, replaces old `ae:begin` blocks, removes old `ae-*` skills, agents and the `ae` script and adapter files, and keeps project notes. The old `.aes-off` and `ae-allow:` are still honoured.
+
+## 1.9.0 — 2026-12-01
+- **Understands messy prompts.** Every work request starts with a one-line `I understand: …`, using the project context and past corrections to resolve typos and vague words, plus an optional `Recommendation: …` offered as a choice, not extra scope. The AI asks only when two readings would build different things and a wrong guess is costly, with 2–3 options and its pick first. In learning mode it also shows "a clearer way to ask". Covered in both core tiers, the startup hook and `keel-workflow` intake.
+- New eval `vague-prompt-is-understood`, with a typo-filled request.
+
+## 1.8.0 — 2026-12-01
+- **Learning from past chats.** `keel recall` reads this project's Claude Code and Codex chat history (last 30 days, on this machine only) and writes `.agents/project/recall.md` (git-ignored): the user's corrections, failed checks and recent requests.
+- The startup hook now loads the rules in `lessons.md` into every session, and refreshes the recall digest (about 50 ms). When there are corrections not yet in the lessons, it asks the AI to turn the repeated ones into rules through `keel-improve`.
+- `keel-improve` gains step 0 (recall). Opt out with `keel recall off`. The installer git-ignores `recall.md`.
+
+## 1.7.0 — 2026-12-01
+- **Evals** (`evals/`): 7 cases for `claude plugin eval` that test the AI's behaviour, not just the scripts: routing (bug → keel-debug, typo → no spec, question → no skill, feature → spec first, design → keel-design-match, review → keel-review), test-before-code ordering, verification, and learning mode. Fixtures build a small Node project with a real bug. The suite loads and its fixture runs inside the eval harness; a scored run needs a Claude login.
+- **Learning mode**: `keel learn on|off|status`. When on, every coding task ends with a short plain-word **Learn** section. Covered in both core tiers and the startup hook.
+
+## 1.6.0 — 2026-12-01
+- **`keel-design-match` skill.** Rebuilds a design from an image, a Figma frame or the user's own page, then screenshots, pixel-compares and fixes until the match reaches 98% or more. Includes a rights check: third-party brands get a layout-only rebuild with the user's own content.
+- **`keel shot`**: full-page Playwright screenshots, falling back to an installed Chrome when no Playwright browser is downloaded.
+- **`keel design-diff`**: match %, size check, worst regions, a diff image and a side-by-side image. Exit 0 only when the match reaches the threshold and the sizes are equal.
+- Routed automatically by the startup hook, `AGENTS.md` and `keel-workflow`.
+
+## 1.5.0 — 2026-12-01
+- **Token saving.** New `keel-lean` skill and *Token habits* in both core tiers and the startup hook: search before reading, read only the needed lines, never re-read edited files, cap output, write concise replies, and delegate big searches.
+- **`keel run -- <cmd>`** keeps the full log in a file and prints a 15-line tail on success. On failure it prints the head, every error line and the last 120 lines, and passes through the exit code.
+- **`keel handoff`**: a 40-line task memory (`.agents/project/handoff.md`). The plugin's startup hook reloads it when it changed in the last 24 h, so compacted or new sessions continue without re-reading history.
+- Evidence rule clarified: failures are never hidden (each failing test and its error in full, plus the log path for very long logs).
+
+## 1.4.0 — 2026-12-01
+- **Automatic skill routing.** The plugin's SessionStart hook (startup, resume, `/clear`, compaction) gives Claude the sizing rules and the skill order, so users write normal prompts and never type skill names. In a project that isn't set up, Claude runs `keel-setup` before the first code change, and `keel-discover` while the profile is still a placeholder. Opt out per project with `.keel-off`.
+- Tested with the hook script run directly. `claude plugin validate .` passes. A live session test was not possible in the build environment (no login).
+
+## 1.3.0 — 2026-12-01
+- **Claude Code plugin.** The repo is now also a plugin and a marketplace (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`). Install once with `/plugin install keel --marketplace <owner>/<repo>`, and the skills and review agents work in every project. `claude plugin validate .` passes, and a local install succeeded.
+- **`keel-setup` skill** (plugin only) adds the per-project parts by running `install.sh --plugin`.
+- **`install.sh --plugin`** writes `AGENTS.md`, `CLAUDE.md` and `.agents/` (scripts, notes, checks) without copying skills or agents.
+- Skills moved from `template/.agents/skills/` to `skills/`, and agents from `adapters/claude/agents/` to `agents/`. One source serves both the plugin and the installer.
+- `validate-skills.sh` passes when a project has no `.agents/skills` folder (skills come from a plugin).
+
+## 1.2.0 — 2026-12-01
+- **Small-model support.** Every skill starts with a Quick card (≤30 numbered lines with exact commands); `validate-skills.sh` enforces it.
+- **`--tier small`** installs a compact, strictly step-by-step `AGENTS.md` (~60 lines) with keyword-based sizing and a fixed skill order per size.
+- **`keel` helper CLI**: `keel discover --write` (deterministic project facts → `.agents/project/facts.md`), `keel spec new` (spec + plan scaffold), `keel verify` (checks + guard + evidence with a ready-to-paste result; detects the base branch on its own).
+- `guard-tests.sh --worktree` checks uncommitted changes.
+
+## 1.1.0 — 2026-12-01
+- **Guards.** `guard-tests.sh` blocks focused, skipped, retried and slowed tests (pre-commit and CI); `check-evidence.sh` fails when an Implemented spec's acceptance criterion has no test named `<id>:AC-n`; `recipes/checks.sh` is the one check command agents and CI share.
+- **Installer.** `--hooks` (pre-commit hook, never replaces an existing one) and `--ci` (`.github/workflows/keel-guards.yml`, created once). Uninstall removes them only if unchanged.
+- **Quick and full modes** in `AGENTS.md` and `keel-workflow`. Quick never lowers a high-risk task or skips test-first, the check run or evidence.
+- Acceptance criteria are referenced in tests as `<spec-id>:AC-n`; `(manual)` rows are exempt from the evidence check.
+
+## 1.0.0 — 2026-12-01
+- First release: universal core (`AGENTS.md`), 13 `keel-*` skills, adapters for Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline, Aider; installer with tests.

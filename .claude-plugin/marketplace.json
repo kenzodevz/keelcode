@@ -1,0 +1,15 @@
+{
+  "name": "keelcode",
+  "description": "KeelCode: an agentic engineering system for Claude Code and other AI coding agents",
+  "owner": {
+    "name": "Mark Operiano",
+    "url": "https://github.com/kenzodevz"
+  },
+  "plugins": [
+    {
+      "name": "keelcode",
+      "source": "./",
+      "description": "Keeps your AI on course: spec-first, test-first, verified work with automatic skill routing."
+    }
+  ]
+}

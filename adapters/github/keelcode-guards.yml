@@ -1,0 +1,38 @@
+# KeelCode guards. Created once by install.sh --ci; yours to edit.
+# Runs the same scripts agents run, so CI and agents agree on what "verified" means.
+name: KeelCode guards
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Test guard (no focused, skipped, retried or slowed tests)
+        if: github.event_name == 'pull_request'
+        run: bash .agents/scripts/guard-tests.sh --base "origin/${{ github.base_ref }}"
+      - name: Spec evidence (every acceptance criterion has a test)
+        run: bash .agents/scripts/check-evidence.sh
+      - name: Skills valid
+        run: sh .agents/scripts/validate-skills.sh
+
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Add the runtime setup your stack needs before the checks, for example:
+      # - uses: actions/setup-node@v4
+      #   with: { node-version-file: .nvmrc, cache: npm }
+      # - uses: actions/setup-python@v5
+      #   with: { python-version-file: .python-version }
+      - name: Project checks (.agents/recipes/checks.sh, the same ladder agents run)
+        run: bash .agents/recipes/checks.sh

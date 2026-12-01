@@ -1,0 +1,6 @@
+#!/bin/sh
+# keelcode-guard: installed by KeelCode. Re-run install.sh --hooks to update.
+# Blocks commits that focus, skip, retry or slow down tests. Exceptions: "keelcode-allow: <reason>" on the line.
+root=$(git rev-parse --show-toplevel) || exit 1
+[ -f "$root/.agents/scripts/guard-tests.sh" ] || exit 0
+exec bash "$root/.agents/scripts/guard-tests.sh" --staged

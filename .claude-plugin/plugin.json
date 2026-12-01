@@ -1,0 +1,21 @@
+{
+  "name": "keelcode",
+  "description": "Keeps your AI on course: one setup, then spec-first, test-first, verified work. Picks skills automatically, understands messy prompts, learns from past chats.",
+  "version": "2.3.0",
+  "author": {
+    "name": "Mark Operiano",
+    "url": "https://github.com/kenzodevz"
+  },
+  "repository": "https://github.com/kenzodevz/keelcode",
+  "license": "MIT",
+  "keywords": [
+    "tdd",
+    "sdd",
+    "workflow",
+    "code-review",
+    "testing",
+    "agents"
+  ],
+  "displayName": "KeelCode",
+  "homepage": "https://github.com/kenzodevz/keelcode"
+}

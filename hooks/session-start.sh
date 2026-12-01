@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# KeelCode: SessionStart hook.
+# Prints short routing rules that Claude Code adds to the session context, so Claude picks
+# the right keelcode- skill from a normal prompt and the user never has to type a skill name.
+# Runs on startup, resume, /clear and after compaction. Always exits 0 and never blocks a session.
+# Opt out per project: create an empty file named .keelcode-off in the project root.
+
+dir=${CLAUDE_PROJECT_DIR:-$PWD}
+{ [ -e "$dir/.keelcode-off" ] || [ -e "$dir/.keel-off" ] || [ -e "$dir/.aes-off" ]; } && exit 0
+input=$(cat 2>/dev/null || true)
+session_id=$(printf '%s' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+
+state="set-up"
+if [ ! -f "$dir/AGENTS.md" ] || ! grep -q '<!-- keelcode:begin' "$dir/AGENTS.md" 2>/dev/null || [ ! -f "$dir/.agents/scripts/keelcode" ]; then
+  state="missing"
+elif [ ! -f "$dir/.agents/project/profile.md" ] || grep -q 'PLACEHOLDER' "$dir/.agents/project/profile.md" 2>/dev/null; then
+  state="undiscovered"
+fi
+
+cat <<'TXT'
+<keelcode>
+KeelCode plugin is active. The user writes normal requests and never types skill names: you choose and run the skills yourself, through the Skill tool (names may appear as keelcode:keelcode-...). Do this on every coding request, and never ask the user to type a skill name.
+
+0. Understand the request first. Users type fast, with typos, missing words or "fix that thing". Never make them rephrase. Work out the meaning from context (profile, lessons.md, recall.md, handoff.md, recent git changes, files just discussed), then start your reply with one line: `I understand: <the goal in plain words>`. Add `Recommendation: <a safer, simpler or more complete option>` only when it really helps, as an offer, not extra scope. If it's clear enough, go ahead and add "say no if I got this wrong". If two readings would build different things and a wrong guess is costly, ask once with 2–3 options, your pick first. Plain questions get a direct answer.
+1. Size the request:
+   - High-risk: touches login, auth, passwords, sessions, tokens, permissions, payments, billing, money, data migrations, deleting data, encryption, secrets, or a public API.
+   - Standard: a new feature, endpoint, screen or command, or a change across modules.
+   - Trivial: only text, comments, docs, styling or a config value.
+   - Small: anything else.
+   - "quick" in the request means Small, unless it is High-risk. "full" means every phase.
+2. Run the matching skills in order, each one's Quick card first:
+   - Trivial: keelcode-verify
+   - Small: keelcode-tdd, then keelcode-verify
+   - Standard: keelcode-specify, keelcode-plan, keelcode-tdd, keelcode-verify, keelcode-review, keelcode-document
+   - High-risk: keelcode-specify, keelcode-spike (only for unknowns), keelcode-plan, keelcode-tdd, keelcode-verify, keelcode-harden, keelcode-review, keelcode-document
+   - Bug, crash, error or failing test: keelcode-debug first, then keelcode-tdd and keelcode-verify.
+   - Build, recreate or match a design, mockup, screenshot or Figma frame: keelcode-design-match (with keelcode-tdd for behaviour).
+   - "help", "what can you do?", "how do I use this?": keelcode-help.
+   - Request for a review: keelcode-review. For security or speed: keelcode-harden. For a PR or merge: keelcode-ship. After a mistake or rework: keelcode-improve.
+3. Tell the user the size and the skills in one short line, then do the work. Don't ask for permission to use a skill.
+4. Questions, explanations and non-coding chat need no skill. Answer normally.
+
+Token habits (always; details in keelcode-lean): search before reading, and read only the lines you need. Don't re-read files you just edited. Run long commands as `bash .agents/scripts/keelcode run -- <cmd>` and cap other output. Reply with results, not narration. On standard and high-risk tasks, rewrite .agents/project/handoff.md (40 lines or fewer, via `keelcode handoff`) at each phase end. Never skip a check or hide a failure to save tokens.
+TXT
+
+case $state in
+  missing) cat <<'TXT'
+
+Project status: this project is not set up yet (no AGENTS.md block or .agents/scripts). Before the first request that changes code, run the keelcode-setup skill without asking. It is non-destructive and keeps the user's files. Say so in one line, then continue with the request.
+TXT
+  ;;
+  undiscovered) cat <<'TXT'
+
+Project status: set up, but .agents/project/profile.md is still a PLACEHOLDER. Before the first request that changes code, run keelcode-discover (and keelcode-verify if .agents/recipes/checks.sh says CONFIGURED=0). Say so in one line.
+TXT
+  ;;
+  *) cat <<'TXT'
+
+Project status: set up. Read .agents/project/profile.md before changing code. Verify with: bash .agents/scripts/keelcode verify
+TXT
+  ;;
+esac
+# Lessons learned in earlier sessions: always in context, so they are actually followed.
+lessons="$dir/.agents/project/lessons.md"
+if [ "$state" != missing ] && [ -f "$lessons" ]; then
+  rules=$(sed -n '/^## Rules/,/^## /p' "$lessons" | grep -E '^- ' | grep -v '<rule>' | head -n 15)
+  if [ -n "$rules" ]; then
+    echo
+    echo "Lessons from past work in this project (.agents/project/lessons.md). Follow them:"
+    printf '%s\n' "$rules"
+  fi
+fi
+
+# Learning from past chats: refresh the digest of corrections, and surface ones not yet in lessons.
+if [ "$state" != missing ] && [ ! -f "$dir/.agents/project/recall-off" ] && [ -f "$dir/.agents/scripts/recall.py" ] && command -v python3 >/dev/null 2>&1; then
+  tm=""; command -v timeout >/dev/null 2>&1 && tm="timeout 8"
+  $tm python3 "$dir/.agents/scripts/recall.py" --root "$dir" --quiet ${session_id:+--exclude-session "$session_id"} >/dev/null 2>&1 || true
+  rc="$dir/.agents/project/recall.md"
+  new=$(sed -n 's/.*New corrections since lessons.md was last updated: \([0-9]*\).*/\1/p' "$rc" 2>/dev/null | head -n 1)
+  if [ -n "$new" ] && [ "$new" -gt 0 ]; then
+    echo
+    echo "Past chats: $new correction(s) the user gave in earlier sessions are not in lessons yet. Before the first task, read .agents/project/recall.md and use keelcode-improve to turn repeated ones into one-line rules in lessons.md (skip one-offs), then continue. Latest:"
+    sed -n '/^## Your corrections/,/^$/p' "$rc" | grep -E '^- ' | head -n 5
+  fi
+fi
+
+if [ -f "$dir/.agents/project/learning-mode" ]; then
+  echo
+  echo "Learning mode is ON (a student is learning). End every coding task with a short **Learn** section: at most 6 plain-word bullets on what you did and why (for example why the test came first, or what caused the bug), each new term explained in one line, one 'try it yourself' tip, and a clearer way to ask: \"<their request, rewritten>\" so they learn to write prompts. Turn it off with: bash .agents/scripts/keelcode learn off"
+fi
+handoff="$dir/.agents/project/handoff.md"
+if [ -f "$handoff" ] && [ -n "$(find "$handoff" -mmin -1440 2>/dev/null)" ]; then
+  echo
+  echo "Handoff from the previous session (updated in the last 24 h). Continue from it instead of re-reading history; clear it with \`keelcode handoff --clear\` when the task is done:"
+  head -n 40 "$handoff"
+fi
+echo "</keelcode>"
+exit 0
