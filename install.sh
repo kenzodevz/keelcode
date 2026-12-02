@@ -4,7 +4,7 @@
 # Safe to re-run: managed parts are replaced, your own content and project memory are never touched.
 set -euo pipefail
 
-VERSION="2.4.0"
+VERSION="2.5.0"
 SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TPL="$SRC/template"
 SKILLS_SRC="$SRC/skills"
@@ -201,7 +201,7 @@ if [ "$UNINSTALL" = 1 ]; then
     remove "$TARGET/.agents/skills/$n"
     remove "$TARGET/.claude/skills/$n"
   done
-  for s in keelcode design-diff.py recall.py validate-skills.sh guard-tests.sh check-evidence.sh; do remove "$TARGET/.agents/scripts/$s"; done
+  for s in keelcode design-diff.py recall.py validate-skills.sh guard-tests.sh git-safety.sh check-evidence.sh; do remove "$TARGET/.agents/scripts/$s"; done
   if hook=$(hook_path) && [ -f "$hook" ] && grep -qE '^# (keelcode|keel|ae)-guard' "$hook"; then remove "$hook"; fi
   wf="$TARGET/.github/workflows/keelcode-guards.yml"
   if [ -f "$wf" ] && cmp -s "$wf" "$ADP/github/keelcode-guards.yml"; then remove "$wf"
@@ -234,7 +234,7 @@ for n in $( [ "$PLUGIN" = 1 ] || skill_names ); do
   say "write  .agents/skills/$n/"
   if [ "$DRY" = 0 ]; then mkdir -p "$TARGET/.agents/skills"; cp -R "$SKILLS_SRC/$n" "$TARGET/.agents/skills/$n"; fi
 done
-for s in keelcode design-diff.py recall.py validate-skills.sh guard-tests.sh check-evidence.sh; do
+for s in keelcode design-diff.py recall.py validate-skills.sh guard-tests.sh git-safety.sh check-evidence.sh; do
   write_file "$TPL/.agents/scripts/$s" "$TARGET/.agents/scripts/$s"
   [ "$DRY" = 1 ] || chmod +x "$TARGET/.agents/scripts/$s"
 done

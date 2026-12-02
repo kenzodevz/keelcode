@@ -23,6 +23,8 @@
 #   keelcode bench [--runs N] [--name X] [--reset] -- <command...>
 #                                          Time a command (median of N runs). With --name, the first run is saved
 #                                          as the baseline and later runs show before -> now and the % change
+#   keelcode repo-check                    Git hygiene: branch, uncommitted work, .gitignore, tracked secrets,
+#                                          big files, conflict markers, commit-message style
 #   keelcode status                        Is this project set up? Learning mode, lessons, last check, next step
 #   keelcode help                          Friendly guide for new users (also: keelcode --help)
 #
@@ -34,7 +36,7 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 AGENTS_DIR="$ROOT/.agents"
 [ -d "$AGENTS_DIR" ] || AGENTS_DIR=$(cd "$HERE/.." && pwd)
 
-usage() { sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 friendly_help() {
   cat <<'EOF'
@@ -539,6 +541,64 @@ bench() {
   fi
 }
 
+# ---------------------------------------------------------------- repo-check
+repo_check() {
+  cd "$ROOT" || exit 2
+  git rev-parse --git-dir >/dev/null 2>&1 || { echo "keelcode repo-check: not a git repository" >&2; exit 2; }
+  local errs=0 warns=0 br def changed untracked up conv='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: '
+  rc_warn() { echo "  ⚠️  $*"; warns=$((warns + 1)); }
+  rc_err() { echo "  ❌ $*"; errs=$((errs + 1)); }
+  br=$(git symbolic-ref --short -q HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null || echo "?")
+  def=$(default_base); def=${def#origin/}
+  changed=$(git status --porcelain 2>/dev/null | grep -vc '^??' || true)
+  untracked=$(git status --porcelain 2>/dev/null | grep -c '^??' || true)
+  echo "Repository check for $(basename "$ROOT")"
+  echo
+  echo "Branch: $br${def:+ (default: $def)}"
+  up=$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)
+  if [ -n "$up" ]; then echo "Upstream: $up, ahead $(git rev-list --count "$up..HEAD" 2>/dev/null || echo ?), behind $(git rev-list --count "HEAD..$up" 2>/dev/null || echo ?)"
+  else echo "Upstream: none (push with: git push -u origin $br)"; fi
+  echo "Uncommitted: $changed changed, $untracked untracked"
+  echo
+  if [ -n "$def" ] && [ "$br" = "$def" ] && [ $((changed + untracked)) -gt 0 ]; then
+    rc_warn "You're on the default branch ($def) with uncommitted work. Create a branch first: git switch -c feat/<topic>"
+  fi
+  rc_need() { git check-ignore -q --no-index "$1" 2>/dev/null || rc_warn ".gitignore doesn't cover $2. Add a line: $2"; }
+  rc_need ".env" ".env"
+  [ -f package.json ] && rc_need "node_modules/x.js" "node_modules/"
+  if [ -f pyproject.toml ] || [ -f requirements.txt ] || [ -f setup.py ]; then rc_need "__pycache__/x.pyc" "__pycache__/"; rc_need ".venv/x" ".venv/"; fi
+  [ -f Cargo.toml ] && rc_need "target/x" "target/"
+  local f
+  while IFS= read -r f; do
+    [ -n "$f" ] && rc_err "$f is tracked by git. Remove it with: git rm --cached $f (then rotate any secrets it held)"
+  done < <(git ls-files | grep -E '(^|/)\.env(\.[^/]*)?$|\.(pem|p12|pfx|key)$|(^|/)id_(rsa|dsa|ecdsa|ed25519)$' | grep -Ev '\.(example|sample|template|dist)$' || true)
+  if git rev-parse --verify -q HEAD >/dev/null; then
+    while IFS= read -r f; do [ -n "$f" ] && rc_warn "Large tracked file: $f. Consider Git LFS"; done < <(git ls-tree -r -l HEAD | awk -v m=$(( ${KEELCODE_MAX_FILE_MB:-10} * 1024 * 1024 )) '$4 != "-" && $4 > m { print $5 " (" int($4/1048576) " MB)" }')
+  fi
+  local safety
+  safety=$(bash "$HERE/git-safety.sh" --worktree 2>&1); if [ $? -ne 0 ]; then
+    rc_err "Uncommitted changes contain things that must not be committed:"
+    printf '%s\n' "$safety" | grep '^BLOCKED' | sed 's/^/       /'
+  fi
+  local subjects total ok_n
+  subjects=$(git log -20 --format=%s 2>/dev/null || true)
+  total=$(printf '%s\n' "$subjects" | grep -c . || true)
+  ok_n=$(printf '%s\n' "$subjects" | grep -Ec "$conv" || true)
+  echo
+  if [ "$total" -ge 3 ] && [ $((ok_n * 100 / total)) -ge 60 ]; then
+    echo "Commit style: Conventional Commits ($ok_n of the last $total). Keep using: <type>(<scope>): <summary>"
+    if [ -n "$def" ] && [ "$br" != "$def" ]; then
+      while IFS= read -r f; do [ -n "$f" ] && rc_warn "Commit message doesn't follow the project's style: \"$f\""; done < <(git log "$def..HEAD" --format=%s 2>/dev/null | grep -Ev "$conv" || true)
+    fi
+  else
+    echo "Commit style: free-form ($ok_n of the last $total are Conventional Commits). Match the existing style, or adopt <type>: <summary>."
+  fi
+  echo
+  if [ "$errs" -gt 0 ]; then echo "RESULT: FAIL ($errs problem(s), $warns warning(s))"; return 1; fi
+  echo "RESULT: PASS ($warns warning(s))"
+  return 0
+}
+
 # ---------------------------------------------------------------- status
 status() {
   local p="$AGENTS_DIR/project" setup=no next="" n res when rest
@@ -590,6 +650,7 @@ case "$cmd" in
   validate) exec sh "$HERE/validate-skills.sh" "$@" ;;
   status) status "$@" ;;
   bench) bench "$@" ;;
+  repo-check) repo_check "$@" ;;
   help|-h|--help) friendly_help ;;
   commands) usage ;;
   *) echo "keelcode: unknown command '$cmd'" >&2; usage >&2; exit 2 ;;

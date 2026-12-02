@@ -48,6 +48,7 @@ Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so e
 | `keelcode-harden` | Security, privacy, performance, scalability, reliability, a11y, responsiveness | new |
 | `keelcode-review` | Cold review: 4 lenses in parallel, lead verifies, max 3 rounds | `review.md` (generalised) |
 | `keelcode-document` | Specs, ADRs, architecture, README, changelog | new |
+| `keelcode-git` | Professional Git and GitHub: branches, commit conventions, sync, PRs and reviews, merge conflicts, releases, CI/CD, repository security, without ever losing work | new |
 | `keelcode-ship` | Open PR / merge / conflicts with approval gates | `ready.md` + `merging.md` (merged) |
 | `keelcode-improve` | Lessons, recipe repair, debt log, skill improvements | new |
 | `keelcode-design-match` | Rebuild a design from an image, a Figma frame or your own page; screenshot, pixel-compare and fix until the match is 98% or more | new |
@@ -159,6 +160,18 @@ AI:   I understand: the cart total should take the discount as a percentage (10 
 
 It asks only when two readings would build different things and a wrong guess would be costly, and then it gives you 2–3 options to pick from. In learning mode it also shows *a clearer way to ask*, so students learn to write better prompts.
 
+## Version control that never loses work
+
+`keelcode-git` makes every AI follow clean, professional Git and GitHub practice: work on a branch, small focused commits with clear messages (Conventional Commits by default), safe syncing, readable pull requests, careful conflict resolution, SemVer releases with changelogs, least-privilege CI and a secure repository setup. Its playbook covers branching strategies, `.gitignore` by stack, PR and review templates, release steps, GitHub Actions and a repository-security checklist.
+
+Three safety nets back it up:
+
+| Safety net | What it does |
+| --- | --- |
+| **Destructive-command guard** (Claude Code plugin) | Before `push --force`, `reset --hard`, `clean -f`, `checkout -- .`, `branch -D`, `stash clear`, `--no-verify`, history rewrites or `rm -rf .git`, Claude Code **asks you first**, with the risk and a safer alternative. Safe commands run as normal. |
+| **`git-safety.sh`** (pre-commit hook with `--hooks`, and CI with `--ci`) | Blocks commits containing secrets (cloud keys, GitHub/Stripe/Slack/Google/OpenAI/Anthropic tokens, private keys), `.env` and key files, merge-conflict markers, or files over 10 MB. Found secrets are never printed in full. |
+| **`keelcode repo-check`** | One command for repository health: branch and upstream, uncommitted work on the default branch, `.gitignore` gaps for your stack, tracked secret files, large files, and commit-style consistency. |
+
 ## Faster, smoother, cleaner code
 
 Say "it's slow", "this page lags" or "clean up this code", and `keelcode-optimize` takes over:
@@ -258,6 +271,7 @@ bash .agents/scripts/keelcode spec new 142 csv-export "Invoice CSV export"
 bash .agents/scripts/keelcode verify                  # checks + guard + evidence → RESULT: PASS/FAIL
 bash .agents/scripts/keelcode run -- npm test         # short output; full log kept in a file
 bash .agents/scripts/keelcode handoff                 # the task's 40-line memory for the next session
+bash .agents/scripts/keelcode repo-check              # git hygiene: branch, .gitignore, tracked secrets, big files, commit style
 bash .agents/scripts/keelcode recall                  # learn from past chats
 bash .agents/scripts/keelcode bench --name search -- node scripts/search.js   # time it; run again after a change → before/after → .agents/project/recall.md
 bash .agents/scripts/keelcode shot http://localhost:5173 build.png --width 1440
@@ -293,7 +307,7 @@ full: change how coupon totals are rounded
 | Change how the project is tested or run | `.agents/recipes/verify.md` and `.agents/recipes/checks.sh` |
 | Add a project-specific skill | `.agents/skills/<your-name>/SKILL.md` (any name not starting with `keelcode-`) |
 | Use your own spec/ADR locations | The profile's *Docs locations* — skills follow it |
-| Improve an `keelcode-*` skill for everyone | Edit it here in the KeelCode repo, run `tests/run.sh`, reinstall |
+| Improve a `keelcode-*` skill for everyone | Edit it here in the KeelCode repo, run `tests/run.sh`, reinstall |
 
 ## Maintaining this repo
 

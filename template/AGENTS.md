@@ -5,10 +5,10 @@
 <!-- Project-specific rules written by humans go here. The installer never touches this section.
      Examples: "Payments code lives in src/billing and needs two reviewers." "Never edit generated files in src/gen." -->
 
-<!-- keelcode:begin — KeelCode v2.4. Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.5. Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode
 
-You are working in a repository that uses the KeelCode. These rules apply to every AI coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline, Aider or any other). Where a rule names a capability your agent lacks, use the stated fallback.
+You are working in a repository that uses KeelCode. These rules apply to every AI coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline, Aider or any other). Where a rule names a capability your agent lacks, use the stated fallback.
 
 ### Core principles
 
@@ -68,6 +68,7 @@ Deterministic helpers, so every agent gets the same facts and verdicts: `bash .a
 | `keelcode-harden` | Security, performance, accessibility, reliability and scalability passes |
 | `keelcode-review` | Reviewing a change cold against its spec, by yourself or with sub-agents |
 | `keelcode-document` | Updating specs, architecture notes, ADRs, README, changelog |
+| `keelcode-git` | Any Git or GitHub work: branches, commits, sync, PRs and reviews, merge conflicts, releases, CI/CD, `.gitignore`, repository security |
 | `keelcode-ship` | Opening a pull request, merging, resolving conflicts |
 | `keelcode-improve` | After a task, a failure or a repeated mistake: record lessons, fix recipes and skills |
 | `keelcode-design-match` | Building or recreating a design, mockup, screenshot or Figma frame: pixel-compare until it matches |
@@ -85,7 +86,7 @@ Deterministic helpers, so every agent gets the same facts and verdicts: `bash .a
 | `.agents/project/recall.md` | Digest of past chats: the user's corrections and failed checks (git-ignored) | `keelcode recall` |
 | `.agents/recipes/verify.md` | How to install, check, test and run this project in isolation | `keelcode-verify` |
 | `.agents/recipes/checks.sh` | The one command that runs this project's checks, for agents and CI alike | `keelcode-verify` |
-| `.agents/scripts/` | `guard-tests.sh`, `check-evidence.sh`, `validate-skills.sh` (installer-managed) | installer |
+| `.agents/scripts/` | `guard-tests.sh`, `git-safety.sh`, `check-evidence.sh`, `validate-skills.sh` (installer-managed) | installer |
 | `docs/specs/<id>-<slug>/spec.md` | Requirements and acceptance criteria | `keelcode-specify` |
 | `docs/specs/<id>-<slug>/plan.md` | Design and task list | `keelcode-plan` |
 | `docs/adr/NNNN-<slug>.md` | Architecture decisions | `keelcode-document` |
@@ -111,7 +112,7 @@ If `.agents/project/learning-mode` exists (`keelcode learn on`; the user can als
 - **Never** run commands that write to production, real accounts, real payments, or shared deployments unless a human explicitly asked for that exact action in this task. Use sandbox, test or local modes. If none exists, stop and say so.
 - **Never** print, log, commit or paste secrets. Get them from the project's secret manager or ask a human to provide them. Read only the *names* in `.env.example`.
 - **Never** skip, delete, `.only`, or weaken a test, raise a timeout, or mark a test flaky to get green. `.agents/scripts/guard-tests.sh` enforces this; never bypass it (`--no-verify`, editing the hook or CI job). A deliberate exception needs `keelcode-allow: <reason>` on the line and a human's approval.
-- **Never** force-push shared branches, rewrite published history, or merge without the approval the project requires.
+- **Never** run destructive git commands (`push --force`, `reset --hard`, `clean -f`, `checkout -- .` / `restore .`, `branch -D`, `stash drop`/`clear`, history rewrites, `--no-verify`) unless the user explicitly asked for that exact action, and save a backup branch or stash first. Never force-push shared branches, rewrite published history, or merge without the approval the project requires. Work on a branch, never directly on the default branch (`keelcode-git`).
 - **Never** kill a process you did not start or delete files outside the task's scope.
 - Throwaway work (spikes, scratch scripts, recordings) goes in a temp folder outside the repo (`mktemp -d`).
 - A failure that also fails on the base branch is reported by name as pre-existing, not hidden and not "fixed" silently.

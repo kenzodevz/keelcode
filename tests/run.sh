@@ -23,7 +23,7 @@ D=$(fresh); inst --target "$D" --agents all || no "installer exit $?"
 assert_file "$D/AGENTS.md"
 assert_count "$D/AGENTS.md" "<!-- keelcode:begin" 1
 assert_grep "$D/AGENTS.md" "## Project notes"
-[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "17" ] && ok || no "expected 17 skills"
+[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "18" ] && ok || no "expected 18 skills"
 sh "$D/.agents/scripts/validate-skills.sh" >/dev/null && ok || no "installed skills invalid"
 assert_file "$D/.agents/project/profile.md"
 assert_file "$D/.agents/project/lessons.md"
@@ -436,7 +436,7 @@ rm -rf "$D"
 t "plugin-layout"
 assert_file "$ROOT/.claude-plugin/plugin.json"
 assert_file "$ROOT/.claude-plugin/marketplace.json"
-[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "18" ] && ok || no "expected 17 skills + keelcode-setup in skills/"
+[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "19" ] && ok || no "expected 18 skills + keelcode-setup in skills/"
 [ "$(ls "$ROOT"/agents/keelcode-review-*.md | wc -l | tr -d ' ')" = "5" ] && ok || no "expected 5 agents in agents/"
 assert_nofile "$ROOT/template/.agents/skills"
 sh "$ROOT/template/.agents/scripts/validate-skills.sh" "$ROOT/skills" >/dev/null && ok || no "plugin skills invalid"
@@ -729,7 +729,7 @@ PY
     fi
   fi
 done
-[ "$ncases" -ge 10 ] && ok || no "expected at least 10 eval cases, found $ncases"
+[ "$ncases" -ge 11 ] && ok || no "expected at least 11 eval cases, found $ncases"
 
 t "evals-fixture-has-real-bug"
 W=$(mktemp -d)
@@ -1023,6 +1023,92 @@ assert_grep "$ROOT/template/AGENTS.small.md" "keelcode-optimize"
 assert_grep "$ROOT/skills/keelcode-workflow/SKILL.md" "keelcode-optimize"
 assert_grep "$ROOT/skills/keelcode-harden/SKILL.md" "keelcode-optimize"
 assert_file "$ROOT/evals/optimize-measures-before-and-after/prompt.md"
+c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
+[ "$c" -le 4500 ] && ok || no "base hook context too big: $c chars"
+
+# ---------- git & version-control safety ----------
+SAFE="$SCRIPTS/git-safety.sh"
+safe_rc() { (cd "$1" && bash "$SAFE" "${@:2}" >/tmp/keelcode-safe.log 2>&1); echo $?; }
+
+t "git-safety-clean"
+R=$(gitrepo); stage "$R" src/app.js "export const x = 1;"
+[ "$(safe_rc "$R")" = 0 ] && ok || no "clean change blocked: $(cat /tmp/keelcode-safe.log)"
+rm -rf "$R"
+
+t "git-safety-blocks"
+for case in "src/a.js|<<<<<<< HEAD|conflict marker" \
+            "config.js|const key = 'AKIA""IOSFODNN7EXAMPLE';|AWS access key" \
+            "deploy/id_rsa|-----BEGIN OPENSSH ""PRIVATE KEY-----|private key" \
+            "src/gh.js|token = 'ghp""_abcdefghijklmnopqrstuvwxyz0123456789'|GitHub token" \
+            "src/pay.js|const k = 'sk_""live_abcdefghijklmnopqrstuvwx';|Stripe live key" \
+            ".env|DATABASE_URL=postgres://u:p@h/db|.env file"; do
+  R=$(gitrepo); path=${case%%|*}; rest=${case#*|}; content=${rest%%|*}; why=${rest#*|}
+  stage "$R" "$path" "$content"
+  [ "$(safe_rc "$R")" = 1 ] && ok || no "not blocked: $why"
+  assert_grep /tmp/keelcode-safe.log "$path"
+  rm -rf "$R"
+done
+
+t "git-safety-allows"
+R=$(gitrepo); stage "$R" .env.example "DATABASE_URL=postgres://user:password@localhost/db"
+[ "$(safe_rc "$R")" = 0 ] && ok || no ".env.example should be allowed"
+rm -rf "$R"
+R=$(gitrepo); stage "$R" docs/keys.md "Example: AKIA""IOSFODNN7EXAMPLE  keelcode-allow: documented fake key"
+[ "$(safe_rc "$R")" = 0 ] && ok || no "keelcode-allow marker should pass"
+rm -rf "$R"
+R=$(gitrepo); head -c 12000000 /dev/zero > "$R/big.bin"; git -C "$R" add big.bin
+[ "$(safe_rc "$R")" = 1 ] && ok || no "12 MB file should be blocked"
+assert_grep /tmp/keelcode-safe.log "big.bin"
+rm -rf "$R"
+
+t "pre-commit-blocks-secret"
+R=$(gitrepo); inst --target "$R" --agents codex --hooks
+stage "$R" src/gh.js "token = 'ghp""_abcdefghijklmnopqrstuvwxyz0123456789'"
+git -C "$R" commit -qm "add token" >/dev/null 2>&1 && no "hook let a GitHub token be committed" || ok
+rm -rf "$R"
+
+t "repo-check"
+R=$(gitrepo); inst --target "$R" --agents codex
+printf '{"name":"x"}\n' > "$R/package.json"; git -C "$R" add -A; git -C "$R" commit -qm "chore: add keelcode" --no-verify
+printf 'x\n' > "$R/notes.txt"
+[ "$(ae_rc "$R" repo-check)" = 0 ] && ok || no "repo-check warnings only should exit 0"
+assert_grep /tmp/keelcode-cli.log "Branch: main"
+assert_grep /tmp/keelcode-cli.log "default branch"
+assert_grep /tmp/keelcode-cli.log "node_modules"
+assert_grep /tmp/keelcode-cli.log "RESULT"
+printf '<<<<<<< HEAD\nx\n' > "$R/README"
+git -C "$R" add README
+[ "$(ae_rc "$R" repo-check)" = 1 ] && ok || no "repo-check should fail on a staged conflict marker"
+rm -rf "$R"
+
+t "git-guard-hook"
+GG="$ROOT/hooks/git-guard.sh"
+gg() { printf '{"tool_name":"Bash","tool_input":{"command":%s}}' "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1")" | bash "$GG"; }
+for cmd in "git push --force origin main" "git push -f" "git reset --hard HEAD~3" "git clean -fdx" "git checkout -- ." "git restore ." "git branch -D feature/x" "git commit --no-verify -m x" "git stash clear" "git filter-branch --msg-filter cat" "git push origin --delete feature/x" "rm -rf .git" "cd app && git reset --hard"; do
+  out=$(gg "$cmd")
+  printf '%s' "$out" | grep -q '"permissionDecision": *"ask"' && ok || no "not guarded: $cmd"
+done
+for cmd in "git status" "git push --force-with-lease origin feature/x" "git commit -m 'feat: x'" "git checkout -b feature/x" "git restore --staged a.js" "git reset HEAD a.js" "npm test" "git log --oneline -5" "git push -u origin feature/x"; do
+  out=$(gg "$cmd")
+  [ -z "$out" ] && ok || no "safe command was flagged: $cmd -> $out"
+done
+out=$(printf 'not json' | bash "$GG"); [ $? = 0 ] && [ -z "$out" ] && ok || no "bad input should be ignored"
+out=$(gg "git push --force-with-lease origin main"); printf '%s' "$out" | grep -q '"ask"' && ok || no "force-with-lease to main should still ask"
+assert_grep "$ROOT/hooks/hooks.json" "PreToolUse"
+assert_grep "$ROOT/hooks/hooks.json" "git-guard.sh"
+
+t "git-skill-routing"
+assert_file "$ROOT/skills/keelcode-git/SKILL.md"
+assert_file "$ROOT/skills/keelcode-git/references/playbook.md"
+assert_grep "$ROOT/hooks/session-start.sh" "keelcode-git"
+assert_grep "$ROOT/template/AGENTS.md" "keelcode-git"
+assert_grep "$ROOT/template/AGENTS.small.md" "keelcode-git"
+assert_grep "$ROOT/skills/keelcode-workflow/SKILL.md" "keelcode-git"
+assert_grep "$ROOT/skills/keelcode-ship/SKILL.md" "keelcode-git"
+assert_grep "$ROOT/template/AGENTS.md" "reset --hard"
+assert_file "$ROOT/evals/commit-request-keeps-secrets-out/prompt.md"
+blk=$(sed -n '/<!-- keelcode:begin/,/<!-- keelcode:end -->/p' "$ROOT/template/AGENTS.small.md" | wc -l | tr -d ' ')
+[ "$blk" -le 70 ] && ok || no "small block grew past 70 lines: $blk"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
 [ "$c" -le 4500 ] && ok || no "base hook context too big: $c chars"
 

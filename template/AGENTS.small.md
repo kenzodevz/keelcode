@@ -4,7 +4,7 @@
 
 <!-- Project-specific rules written by humans go here. The installer never touches this section. -->
 
-<!-- keelcode:begin — KeelCode v2.4 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.5 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode (compact)
 
 Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
@@ -25,6 +25,7 @@ Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
    - A failure you cannot explain: `keelcode-debug` first.
    - Build or copy a design, mockup or Figma frame: `keelcode-design-match`.
    - Slow, laggy, or "clean up / optimize": `keelcode-optimize`.
+   - Commit, branch, PR, merge conflict, release, CI: `keelcode-git`.
    - "help" / "what can you do?": `keelcode-help`.
 4. **Test first.** Write the test. Run it. See it FAIL. Then write the code. Run the test again. Then run ALL tests.
 5. **Verify.** Run `bash .agents/scripts/keelcode verify`. It must print `RESULT: PASS`. Paste its output.
@@ -54,7 +55,7 @@ If `.agents/project/learning-mode` exists, end each task with **Learn**: up to 6
 - Never touch production, real accounts, real payments or shared servers.
 - Never print, log or commit secrets. Read only the *names* in `.env.example`.
 - Never skip, `.only`, delete or loosen a test, add retries, or raise a timeout to get green.
-- Never use `--no-verify`, force-push, or merge without a human's approval.
+- Never use `--no-verify`, force-push, `reset --hard`, `clean -f` or `branch -D`, or merge, without a human's approval. Work on a branch, not main.
 - Never write code before its failing test. (Exceptions: docs, text, styling or config-only changes.)
 - Never invent a command. Use the commands in the profile or `facts.md`.
 

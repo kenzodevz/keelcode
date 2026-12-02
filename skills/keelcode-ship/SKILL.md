@@ -7,7 +7,7 @@ description: Open a pull request, merge an approved change, or handle merge conf
 
 ## Quick card
 
-Do ONLY the job you were asked for. Never move on to the next job by yourself.
+Do ONLY the job you were asked for. Never move on to the next job by yourself. Branch, commit, sync and conflict rules come from `keelcode-git`.
 
 **Open a PR**
 1. Check that verify passed and review said Approved, on the latest commit.

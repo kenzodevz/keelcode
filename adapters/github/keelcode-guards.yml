@@ -20,6 +20,9 @@ jobs:
       - name: Test guard (no focused, skipped, retried or slowed tests)
         if: github.event_name == 'pull_request'
         run: bash .agents/scripts/guard-tests.sh --base "origin/${{ github.base_ref }}"
+      - name: Git safety (no secrets, .env or key files, conflict markers, huge files)
+        if: github.event_name == 'pull_request'
+        run: bash .agents/scripts/git-safety.sh --base "origin/${{ github.base_ref }}"
       - name: Spec evidence (every acceptance criterion has a test)
         run: bash .agents/scripts/check-evidence.sh
       - name: Skills valid

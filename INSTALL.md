@@ -78,6 +78,7 @@ AI:   I understand: saving with an empty title crashes the app. I'll find the ca
 - 🆘 **Stuck? Just type `help`.** Claude explains what it can do, with examples for your project.
 - Type `/clear` before a new task, so Claude starts fresh.
 - Claude asks before running commands. Read it, then click **Yes**.
+- 🛡️ Risky git commands that could delete work always ask you first, with a safer option. Your secrets (`.env`, keys) are kept out of git.
 - `RESULT: PASS` at the end means the checks passed. ✅
 - Don't want it in one project? Put an empty file named `.keelcode-off` in that project's folder.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 — 2026-12-02
+- **`keelcode-git` skill:** Git and GitHub engineering. Covers branches and naming, atomic commits with Conventional Commits, safe syncing (rebase only unshared work, `--force-with-lease`), pull requests and reviews, merge-conflict resolution (including lock files and behaviour conflicts), SemVer releases and changelogs, hotfixes, CI/CD, and repository security. The playbook has branching strategies, `.gitignore` by stack, PR and review templates, a GitHub Actions template, a security checklist and safe recovery commands (`reflog`).
+- **Destructive-command guard** (`hooks/git-guard.sh`, a Claude Code PreToolUse hook): asks the user before force-push, `reset --hard`, `clean -f`, discarding all changes, `branch -D`, `stash drop`/`clear`, `--no-verify`, history rewrites, tag deletion and `rm -rf .git`, naming the risk and a safer alternative.
+- **`git-safety.sh`:** blocks secrets, `.env` and key files, conflict markers and files over 10 MB. Runs in the pre-commit hook (`--hooks`) and the CI template (`--ci`); `keelcode-allow:` marks a reviewed exception on a line.
+- **`keelcode repo-check`:** reports branch and upstream, work on the default branch, `.gitignore` gaps, tracked secret files, large files and commit-style consistency.
+- Stronger git rules in both core tiers. Routing for git requests in the startup hook, `keelcode-workflow` and `keelcode-ship`.
+- New eval `commit-request-keeps-secrets-out`. Fixed "uses the KeelCode" wording left over from the rename.
+
 ## 2.4.0 — 2026-12-02
 - **`keelcode-optimize` skill:** makes code faster, smoother and more maintainable. It sets a goal, locks in behaviour with tests, measures before, finds the hotspot, changes one thing at a time, tidies with a maintainability checklist, and reports before → after. The playbook covers web, backend, mobile and desktop, data scripts and memory. It's routed automatically for "slow", "laggy", "optimize", "clean up" and "refactor".
 - **`keelcode bench`:** times a command (median of N runs after a warm-up). With `--name`, the first run is the baseline and later runs print `before X ms -> now Y ms: Z% faster`. Results stay git-ignored in `.agents/project/bench/`.
