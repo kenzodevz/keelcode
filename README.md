@@ -51,6 +51,7 @@ Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so e
 | `keelcode-ship` | Open PR / merge / conflicts with approval gates | `ready.md` + `merging.md` (merged) |
 | `keelcode-improve` | Lessons, recipe repair, debt log, skill improvements | new |
 | `keelcode-design-match` | Rebuild a design from an image, a Figma frame or your own page; screenshot, pixel-compare and fix until the match is 98% or more | new |
+| `keelcode-optimize` | Faster, smoother, cleaner code: measure, fix the biggest cost, tidy for maintainability, prove it with before → after numbers | new |
 | `keelcode-lean` | Token habits: targeted reading, capped output, concise replies, handoff notes, delegated searches | new |
 
 Task size decides how much of the cycle runs: a typo goes straight to implement-and-verify; a payments change gets every phase plus a spike, hardening and review. See the table in `AGENTS.md`.
@@ -158,6 +159,18 @@ AI:   I understand: the cart total should take the discount as a percentage (10 
 
 It asks only when two readings would build different things and a wrong guess would be costly, and then it gives you 2–3 options to pick from. In learning mode it also shows *a clearer way to ask*, so students learn to write better prompts.
 
+## Faster, smoother, cleaner code
+
+Say "it's slow", "this page lags" or "clean up this code", and `keelcode-optimize` takes over:
+
+1. It sets a clear goal (fast load, fast response, smooth scrolling and typing, low memory, or clean code) and checks it from the slow user's side: a mid-range phone, a slow network, big data.
+2. It locks in current behaviour with tests, then **measures before** with `keelcode bench` or the stack's profiler.
+3. It finds the real hotspot, makes one change at a time, and keeps a change only if it measurably helps and every test stays green.
+4. It tidies the touched code for maintainability: clear names, small functions, no duplication or dead code, the project's conventions.
+5. It reports a **before → after** table, for example `findDuplicates: 1545 ms → 45 ms (97% faster)`.
+
+The playbook covers web frontends, backends and APIs, mobile and desktop apps, data scripts and memory.
+
 ## Learning from past chats
 
 The system gets better the more you use it:
@@ -245,7 +258,8 @@ bash .agents/scripts/keelcode spec new 142 csv-export "Invoice CSV export"
 bash .agents/scripts/keelcode verify                  # checks + guard + evidence → RESULT: PASS/FAIL
 bash .agents/scripts/keelcode run -- npm test         # short output; full log kept in a file
 bash .agents/scripts/keelcode handoff                 # the task's 40-line memory for the next session
-bash .agents/scripts/keelcode recall                  # learn from past chats → .agents/project/recall.md
+bash .agents/scripts/keelcode recall                  # learn from past chats
+bash .agents/scripts/keelcode bench --name search -- node scripts/search.js   # time it; run again after a change → before/after → .agents/project/recall.md
 bash .agents/scripts/keelcode shot http://localhost:5173 build.png --width 1440
 bash .agents/scripts/keelcode design-diff design.png build.png   # Match: 98.7% … RESULT: PASS
 ```

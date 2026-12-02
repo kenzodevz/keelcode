@@ -1,7 +1,7 @@
 {
   "name": "keelcode",
-  "description": "Keeps your AI on course: one setup, then spec-first, test-first, verified work. Picks skills automatically, understands messy prompts, learns from past chats.",
-  "version": "2.3.0",
+  "description": "Keeps your AI on course: one setup, then spec-first, test-first, verified work. Picks skills automatically, understands messy prompts, learns from past chats, and makes code faster and cleaner with measured proof.",
+  "version": "2.4.0",
   "author": {
     "name": "Mark Operiano",
     "url": "https://github.com/kenzodevz"

@@ -35,6 +35,7 @@ KeelCode plugin is active. The user writes normal requests and never types skill
    - High-risk: keelcode-specify, keelcode-spike (only for unknowns), keelcode-plan, keelcode-tdd, keelcode-verify, keelcode-harden, keelcode-review, keelcode-document
    - Bug, crash, error or failing test: keelcode-debug first, then keelcode-tdd and keelcode-verify.
    - Build, recreate or match a design, mockup, screenshot or Figma frame: keelcode-design-match (with keelcode-tdd for behaviour).
+   - Slow, laggy, heavy, or "optimize / clean up / refactor / improve quality": keelcode-optimize.
    - "help", "what can you do?", "how do I use this?": keelcode-help.
    - Request for a review: keelcode-review. For security or speed: keelcode-harden. For a PR or merge: keelcode-ship. After a mistake or rework: keelcode-improve.
 3. Tell the user the size and the skills in one short line, then do the work. Don't ask for permission to use a skill.

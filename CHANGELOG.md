@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 — 2026-12-02
+- **`keelcode-optimize` skill:** makes code faster, smoother and more maintainable. It sets a goal, locks in behaviour with tests, measures before, finds the hotspot, changes one thing at a time, tidies with a maintainability checklist, and reports before → after. The playbook covers web, backend, mobile and desktop, data scripts and memory. It's routed automatically for "slow", "laggy", "optimize", "clean up" and "refactor".
+- **`keelcode bench`:** times a command (median of N runs after a warm-up). With `--name`, the first run is the baseline and later runs print `before X ms -> now Y ms: Z% faster`. Results stay git-ignored in `.agents/project/bench/`.
+- New eval `optimize-measures-before-and-after`, with a real O(n²) function.
+
 ## 2.3.0 — 2026-12-01
 - **`keelcode-tdd` rewritten in original words**, with new examples: a percentage discount, a password made only of spaces, and table-driven Go. The behaviour and rules are unchanged: failing test first, least code to pass, full suite, tidy only while green, the fixed exceptions, the excuse table, stop signs, a done checklist and the result format. `references/writing-good-tests.md` was rewritten the same way. KeelCode is now entirely original work under its own MIT licence, so the third-party notice files are removed.
 

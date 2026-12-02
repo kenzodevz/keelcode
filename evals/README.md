@@ -14,6 +14,7 @@ The script tests in `tests/run.sh` prove the tools work. These evals prove the *
 | `review-request-routes-to-review` | "Can you review my latest commit…" | uses `keelcode-review`; finds the real bug or the missing test |
 | `vague-prompt-is-understood` | "the cart thing dont do the percent rite when theres discount fix pls" | says `I understand:` before working; doesn't ask the user to rephrase; a judge confirms the right reading and a fix |
 | `help-request-explains` | "hi im new here, what can you do and how do i use this?" | uses `keelcode-help`; a judge checks for a plain-word guide with examples and no skill names |
+| `optimize-measures-before-and-after` | "findDuplicates … is really slow … make it fast and clean" | uses `keelcode-optimize`; times it at least twice; a judge checks before/after numbers, green tests and unchanged behaviour |
 | `learning-mode-explains` | A bug fix with learning mode on | ends with a **Learn** section that explains why, in plain words |
 
 Each case with a project builds it with its `fixture.sh`: a tiny Node "shop" library with a real discount bug, KeelCode set up, and one git commit.

@@ -20,6 +20,9 @@
 #   keelcode guard [args]                  Same as .agents/scripts/guard-tests.sh
 #   keelcode evidence [args]               Same as .agents/scripts/check-evidence.sh
 #   keelcode validate                      Same as .agents/scripts/validate-skills.sh
+#   keelcode bench [--runs N] [--name X] [--reset] -- <command...>
+#                                          Time a command (median of N runs). With --name, the first run is saved
+#                                          as the baseline and later runs show before -> now and the % change
 #   keelcode status                        Is this project set up? Learning mode, lessons, last check, next step
 #   keelcode help                          Friendly guide for new users (also: keelcode --help)
 #
@@ -31,7 +34,7 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 AGENTS_DIR="$ROOT/.agents"
 [ -d "$AGENTS_DIR" ] || AGENTS_DIR=$(cd "$HERE/.." && pwd)
 
-usage() { sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 friendly_help() {
   cat <<'EOF'
@@ -472,6 +475,70 @@ EOF
   cat "$f"
 }
 
+# ---------------------------------------------------------------- bench
+now_ms() {
+  local t
+  t=$(date +%s%N 2>/dev/null)
+  case "$t" in *[!0-9]*|"") ;; *) echo $((t / 1000000)); return ;; esac
+  if command -v perl >/dev/null 2>&1; then perl -MTime::HiRes=time -e 'printf "%d\n", time*1000'; return; fi
+  if command -v python3 >/dev/null 2>&1; then python3 -c 'import time; print(int(time.time()*1000))'; return; fi
+  echo $(( $(date +%s) * 1000 ))
+}
+
+bench() {
+  local runs=5 name="" reset=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --runs) runs=${2:-}; shift 2 ;;
+      --name) name=${2:-}; shift 2 ;;
+      --reset) reset=1; shift ;;
+      --) shift; break ;;
+      *) break ;;
+    esac
+  done
+  [ $# -gt 0 ] || { echo "usage: keelcode bench [--runs N] [--name X] [--reset] -- <command...>" >&2; exit 2; }
+  case "$runs" in ''|*[!0-9]*) echo "keelcode bench: --runs must be a number" >&2; exit 2 ;; esac
+  [ "$runs" -ge 1 ] || { echo "keelcode bench: --runs must be at least 1" >&2; exit 2; }
+  if [ -n "$name" ] && ! printf '%s' "$name" | grep -Eq '^[A-Za-z0-9_-]+$'; then
+    echo "keelcode bench: --name may use letters, digits, - and _ only" >&2; exit 2
+  fi
+  local errlog i t0 t1 rc times=""
+  errlog=$(mktemp)
+  "$@" >/dev/null 2>"$errlog"; rc=$?   # warm-up, not counted
+  if [ "$rc" -ne 0 ]; then
+    echo "keelcode bench: the command failed (exit $rc), so there is nothing to time:"; tail -n 15 "$errlog"; rm -f "$errlog"; return 1
+  fi
+  for i in $(seq 1 "$runs"); do
+    t0=$(now_ms); "$@" >/dev/null 2>"$errlog"; rc=$?; t1=$(now_ms)
+    if [ "$rc" -ne 0 ]; then
+      echo "keelcode bench: run $i failed (exit $rc):"; tail -n 15 "$errlog"; rm -f "$errlog"; return 1
+    fi
+    times="$times$((t1 - t0))\n"
+  done
+  rm -f "$errlog"
+  local sorted median min max
+  sorted=$(printf "$times" | sort -n)
+  min=$(printf '%s\n' "$sorted" | head -n 1); max=$(printf '%s\n' "$sorted" | tail -n 1)
+  median=$(printf '%s\n' "$sorted" | sed -n "$(( (runs + 1) / 2 ))p")
+  echo "$*: median $median ms (min $min, max $max, $runs runs)"
+  [ -n "$name" ] || return 0
+  local dir="$AGENTS_DIR/project/bench" f
+  f="$dir/$name.txt"
+  mkdir -p "$dir"; ensure_gitignored ".agents/project/bench/"
+  if [ -f "$f" ] && [ "$reset" = 0 ]; then
+    local before pct
+    before=$(head -n 1 "$f" | cut -d' ' -f1)
+    if [ "${before:-0}" -gt 0 ]; then
+      pct=$(( (before - median) * 100 / before ))
+      if [ "$median" -le "$before" ]; then echo "before $before ms -> now $median ms: ${pct}% faster ($name)"
+      else echo "before $before ms -> now $median ms: $(( -pct ))% slower ($name)"; fi
+    fi
+  else
+    printf '%s %s %s\n' "$median" "$(date '+%Y-%m-%d %H:%M')" "$*" > "$f"
+    echo "saved as baseline for '$name'. Run the same command again with --name $name after your change to compare."
+  fi
+}
+
 # ---------------------------------------------------------------- status
 status() {
   local p="$AGENTS_DIR/project" setup=no next="" n res when rest
@@ -522,6 +589,7 @@ case "$cmd" in
   evidence) exec bash "$HERE/check-evidence.sh" "$@" ;;
   validate) exec sh "$HERE/validate-skills.sh" "$@" ;;
   status) status "$@" ;;
+  bench) bench "$@" ;;
   help|-h|--help) friendly_help ;;
   commands) usage ;;
   *) echo "keelcode: unknown command '$cmd'" >&2; usage >&2; exit 2 ;;

@@ -23,7 +23,7 @@ D=$(fresh); inst --target "$D" --agents all || no "installer exit $?"
 assert_file "$D/AGENTS.md"
 assert_count "$D/AGENTS.md" "<!-- keelcode:begin" 1
 assert_grep "$D/AGENTS.md" "## Project notes"
-[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "16" ] && ok || no "expected 16 skills"
+[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "17" ] && ok || no "expected 17 skills"
 sh "$D/.agents/scripts/validate-skills.sh" >/dev/null && ok || no "installed skills invalid"
 assert_file "$D/.agents/project/profile.md"
 assert_file "$D/.agents/project/lessons.md"
@@ -436,7 +436,7 @@ rm -rf "$D"
 t "plugin-layout"
 assert_file "$ROOT/.claude-plugin/plugin.json"
 assert_file "$ROOT/.claude-plugin/marketplace.json"
-[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "17" ] && ok || no "expected 16 skills + keelcode-setup in skills/"
+[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "18" ] && ok || no "expected 17 skills + keelcode-setup in skills/"
 [ "$(ls "$ROOT"/agents/keelcode-review-*.md | wc -l | tr -d ' ')" = "5" ] && ok || no "expected 5 agents in agents/"
 assert_nofile "$ROOT/template/.agents/skills"
 sh "$ROOT/template/.agents/scripts/validate-skills.sh" "$ROOT/skills" >/dev/null && ok || no "plugin skills invalid"
@@ -729,7 +729,7 @@ PY
     fi
   fi
 done
-[ "$ncases" -ge 9 ] && ok || no "expected at least 9 eval cases, found $ncases"
+[ "$ncases" -ge 10 ] && ok || no "expected at least 10 eval cases, found $ncases"
 
 t "evals-fixture-has-real-bug"
 W=$(mktemp -d)
@@ -980,6 +980,51 @@ assert_nofile "$ROOT/THIRD_PARTY_LICENSES.md"
 assert_nofile "$ROOT/skills/keelcode-tdd/LICENSE"
 [ -z "$(grep -rli "superpowers\|jesse vincent" "$ROOT" --exclude=run.sh 2>/dev/null)" ] && ok || no "third-party name still mentioned: $(grep -rli "superpowers" "$ROOT" --exclude=run.sh)"
 assert_grep "$ROOT/skills/keelcode-tdd/SKILL.md" "NO PRODUCTION CODE UNLESS A TEST FOR IT HAS FAILED FIRST"
+
+# ---------- optimize: speed, smoothness, code quality ----------
+bench_rc() { (cd "$1" && bash "$AE" bench "${@:2}" >/tmp/keelcode-bench.log 2>&1); echo $?; }
+
+t "bench-basic"
+R=$(gitrepo); inst --target "$R" --plugin
+[ "$(bench_rc "$R" --runs 3 -- sleep 0.05)" = 0 ] && ok || no "bench failed: $(tail -3 /tmp/keelcode-bench.log)"
+assert_grep /tmp/keelcode-bench.log "median"
+assert_grep /tmp/keelcode-bench.log "3 runs"
+ms=$(sed -n 's/.*median \([0-9]*\) ms.*/\1/p' /tmp/keelcode-bench.log | head -1)
+[ -n "$ms" ] && [ "$ms" -ge 40 ] && [ "$ms" -le 2000 ] && ok || no "median for sleep 0.05 looks wrong: '$ms'"
+rm -rf "$R"
+
+t "bench-before-after"
+R=$(gitrepo); inst --target "$R" --plugin
+bench_rc "$R" --runs 3 --name search -- sleep 0.3 >/dev/null
+assert_grep /tmp/keelcode-bench.log "saved as baseline"
+assert_file "$R/.agents/project/bench/search.txt"
+bench_rc "$R" --runs 3 --name search -- sleep 0.05 >/dev/null
+assert_grep /tmp/keelcode-bench.log "before"
+assert_grep /tmp/keelcode-bench.log "faster"
+assert_grep "$R/.gitignore" ".agents/project/bench/"
+bench_rc "$R" --runs 3 --name search --reset -- sleep 0.05 >/dev/null
+assert_grep /tmp/keelcode-bench.log "saved as baseline"
+rm -rf "$R"
+
+t "bench-failing-and-usage"
+R=$(gitrepo); inst --target "$R" --plugin
+[ "$(bench_rc "$R" --runs 2 -- bash -c 'exit 3')" = 1 ] && ok || no "failing command should make bench fail"
+assert_grep /tmp/keelcode-bench.log "failed"
+[ "$(bench_rc "$R")" = 2 ] && ok || no "bench without a command should exit 2"
+[ "$(bench_rc "$R" --runs 0 -- true)" = 2 ] && ok || no "--runs 0 should exit 2"
+rm -rf "$R"
+
+t "optimize-skill-routing"
+assert_file "$ROOT/skills/keelcode-optimize/SKILL.md"
+assert_file "$ROOT/skills/keelcode-optimize/references/playbook.md"
+assert_grep "$ROOT/hooks/session-start.sh" "keelcode-optimize"
+assert_grep "$ROOT/template/AGENTS.md" "keelcode-optimize"
+assert_grep "$ROOT/template/AGENTS.small.md" "keelcode-optimize"
+assert_grep "$ROOT/skills/keelcode-workflow/SKILL.md" "keelcode-optimize"
+assert_grep "$ROOT/skills/keelcode-harden/SKILL.md" "keelcode-optimize"
+assert_file "$ROOT/evals/optimize-measures-before-and-after/prompt.md"
+c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
+[ "$c" -le 4500 ] && ok || no "base hook context too big: $c chars"
 
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]

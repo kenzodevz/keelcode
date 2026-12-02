@@ -4,7 +4,7 @@
 
 <!-- Project-specific rules written by humans go here. The installer never touches this section. -->
 
-<!-- keelcode:begin — KeelCode v2.3 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.4 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode (compact)
 
 Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
@@ -24,6 +24,7 @@ Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
    - High-risk: `keelcode-specify` → `keelcode-spike` (only if something is unproven) → `keelcode-plan` → `keelcode-tdd` → `keelcode-verify` → `keelcode-harden` → `keelcode-review` → `keelcode-document`
    - A failure you cannot explain: `keelcode-debug` first.
    - Build or copy a design, mockup or Figma frame: `keelcode-design-match`.
+   - Slow, laggy, or "clean up / optimize": `keelcode-optimize`.
    - "help" / "what can you do?": `keelcode-help`.
 4. **Test first.** Write the test. Run it. See it FAIL. Then write the code. Run the test again. Then run ALL tests.
 5. **Verify.** Run `bash .agents/scripts/keelcode verify`. It must print `RESULT: PASS`. Paste its output.

@@ -16,6 +16,7 @@ description: Orchestrate a coding task end to end (discover, specify, plan, test
    - High-risk: `keelcode-specify` → `keelcode-spike` (only for unknowns) → `keelcode-plan` → `keelcode-tdd` → `keelcode-verify` → `keelcode-harden` → `keelcode-review` → `keelcode-document`
    - Failure you can't explain: `keelcode-debug` first.
    - Building from a design, mockup or Figma frame: add `keelcode-design-match`.
+   - Slow, laggy, or "optimize / clean up / refactor": `keelcode-optimize` (with `keelcode-tdd` for any behaviour change).
    - "help" or "what can you do?": `keelcode-help` only.
 4. Finish each skill's Quick card before starting the next. Standard or high-risk task: rewrite `.agents/project/handoff.md` (`keelcode handoff`) at each phase end. Follow `keelcode-lean` habits throughout.
 5. Review says "Changes needed"? Fix only those findings (each with a failing test first), then verify and review again. Stop after 3 review rounds.

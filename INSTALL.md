@@ -71,6 +71,7 @@ AI:   I understand: saving with an empty title crashes the app. I'll find the ca
 | --- | --- |
 | `quick:` | A small change, like text or colours |
 | `full:` | A big or important change |
+| *"it's slow, make it faster"* | ⚡ Speeds up and cleans up the code, with before → after numbers |
 | `learning mode on` | 🎓 Students: Claude explains what it did and why after each task |
 
 **Tips:**
