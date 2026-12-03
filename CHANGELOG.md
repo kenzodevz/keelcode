@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 — 2026-12-04
+- **`keelcode-algorithms` skill:** data structures and algorithms done properly. It reads the input size to set the Big O target, writes a brute-force version first and keeps it as a test oracle, matches the problem to a pattern, picks the structure by the cost of the operations it needs, proves the faster version with a differential test on random inputs, and states time and space Big O with a reason. When you're practicing (interviews, homework), it gives one hint at a time instead of the answer.
+- References: `patterns.md` (16 problem patterns with clues and templates: sliding window, binary search on the answer, BFS, DP, union-find, heaps, and common traps) and `complexity.md` (input size → Big O target, data structure costs, built-ins for Python, JavaScript, Java, C++ and Go, sorting and graph algorithms).
+- **`keelcode scale`:** times a command at doubling input sizes (`{n}` marks the size), subtracts start-up time, fits the log-log slope and reports the growth, e.g. `Growth: O(n²) (slope 1.96)`, with a prediction for 10× the input. It stops early before a step would blow the time budget.
+- `keelcode-optimize` hands algorithmic hotspots to `keelcode-algorithms`. New eval `algorithms-improves-big-o`.
+
 ## 2.7.0 — 2026-12-03
 - **Projects refresh themselves after an update.** When the plugin or extension is newer than a project's KeelCode files (`.agents/.keelcode-version`), the startup hook tells the AI to re-run `keelcode-setup` before the first code change. Notes, lessons, profile and code are kept.
 - **"Updating" sections** in the README and INSTALL.md with the update commands for Claude Code, Codex, Gemini CLI and script installs. `keelcode status` points there when a new version is out.

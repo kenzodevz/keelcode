@@ -4,7 +4,7 @@
 
 <!-- Project-specific rules written by humans go here. The installer never touches this section. -->
 
-<!-- keelcode:begin — KeelCode v2.7 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.8 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode (compact)
 
 Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
@@ -23,7 +23,7 @@ Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
    - Standard: `keelcode-specify` → `keelcode-plan` → `keelcode-tdd` → `keelcode-verify` → `keelcode-review` → `keelcode-document`
    - High-risk: `keelcode-specify` → `keelcode-spike` (only if something is unproven) → `keelcode-plan` → `keelcode-tdd` → `keelcode-verify` → `keelcode-harden` → `keelcode-review` → `keelcode-document`
    - A failure you cannot explain: `keelcode-debug` first.
-   - Design or Figma: `keelcode-design-match`. Slow, laggy, or "clean up": `keelcode-optimize`.
+   - Design or Figma: `keelcode-design-match`. Slow, laggy, or "clean up": `keelcode-optimize`. Big O, data structures, algorithms: `keelcode-algorithms`.
    - Security, secrets, login: `keelcode-security`. Database, migration, SQL: `keelcode-database`.
    - Commit, branch, PR, merge conflict, release, CI: `keelcode-git`.
    - "help" / "what can you do?": `keelcode-help`.

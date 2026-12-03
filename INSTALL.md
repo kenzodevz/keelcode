@@ -89,6 +89,7 @@ AI:   I understand: saving with an empty title crashes the app. I'll find the ca
 | `quick:` | A small change, like text or colours |
 | `full:` | A big or important change |
 | *"it's slow, make it faster"* | ⚡ Speeds up and cleans up the code, with before → after numbers |
+| *"what's the Big O of this?"* | 🧮 Picks a faster algorithm and measures how it grows |
 | *"is my app safe?"* | 🔒 Security check: leaked keys, risky packages and code, fixed with tests |
 | *"add a column to users"* | 🗄️ Safe database changes that never lose data |
 | `learning mode on` | 🎓 Students: Claude explains what it did and why after each task |

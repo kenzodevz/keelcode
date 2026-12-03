@@ -25,7 +25,7 @@ D=$(fresh); inst --target "$D" --agents all || no "installer exit $?"
 assert_file "$D/AGENTS.md"
 assert_count "$D/AGENTS.md" "<!-- keelcode:begin" 1
 assert_grep "$D/AGENTS.md" "## Project notes"
-[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "19" ] && ok || no "expected 19 skills"
+[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "20" ] && ok || no "expected 20 skills"
 sh "$D/.agents/scripts/validate-skills.sh" >/dev/null && ok || no "installed skills invalid"
 assert_file "$D/.agents/project/profile.md"
 assert_file "$D/.agents/project/lessons.md"
@@ -438,7 +438,7 @@ rm -rf "$D"
 t "plugin-layout"
 assert_file "$ROOT/.claude-plugin/plugin.json"
 assert_file "$ROOT/.claude-plugin/marketplace.json"
-[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "20" ] && ok || no "expected 19 skills + keelcode-setup in skills/"
+[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "21" ] && ok || no "expected 20 skills + keelcode-setup in skills/"
 [ "$(ls "$ROOT"/agents/keelcode-review-*.md | wc -l | tr -d ' ')" = "5" ] && ok || no "expected 5 agents in agents/"
 assert_nofile "$ROOT/template/.agents/skills"
 sh "$ROOT/template/.agents/scripts/validate-skills.sh" "$ROOT/skills" >/dev/null && ok || no "plugin skills invalid"
@@ -1320,6 +1320,44 @@ assert_grep /tmp/keelcode-hook.log "KeelCode was updated (older"
 rm -rf "$D"
 assert_grep "$ROOT/README.md" "## Updating"
 assert_grep "$ROOT/INSTALL.md" "claude plugin update keelcode@keelcode"
+
+# ---------- algorithms ----------
+t "scale"
+R=$(gitrepo); inst --target "$R" --agents codex
+cat > "$R/lin.py" <<'PYX'
+import sys
+n = int(sys.argv[1]); s = 0
+for i in range(n * 40):
+    s += i
+PYX
+cat > "$R/quad.py" <<'PYX'
+import sys
+n = int(sys.argv[1]); s = 0
+for i in range(n):
+    for j in range(n):
+        s += 1
+PYX
+[ "$(ae_rc "$R" scale --start 2000 --budget 1500 -- python3 lin.py {n})" = 0 ] && ok || no "scale linear failed: $(tail -5 /tmp/keelcode-cli.log)"
+assert_grep /tmp/keelcode-cli.log "Growth: O(n)"
+assert_grep /tmp/keelcode-cli.log "n=2000"
+[ "$(ae_rc "$R" scale --start 150 --budget 1500 -- python3 quad.py {n})" = 0 ] && ok || no "scale quadratic failed: $(tail -5 /tmp/keelcode-cli.log)"
+assert_grep /tmp/keelcode-cli.log "Growth: O(n²)"
+assert_grep /tmp/keelcode-cli.log "slope"
+[ "$(ae_rc "$R" scale -- python3 lin.py)" = 2 ] && ok || no "scale without {n} should be a usage error"
+assert_grep /tmp/keelcode-cli.log "{n}"
+[ "$(ae_rc "$R" scale --start 10 -- python3 -c 'import sys; sys.exit(3)' {n})" = 1 ] && ok || no "failing command should fail"
+[ "$(ae_rc "$R" scale --sizes 100,200,400 -- python3 lin.py {n})" = 0 ] && ok || no "explicit sizes failed"
+assert_grep /tmp/keelcode-cli.log "n=400"
+rm -rf "$R"
+
+t "algorithms-skill-routing"
+assert_file "$ROOT/skills/keelcode-algorithms/SKILL.md"
+assert_file "$ROOT/skills/keelcode-algorithms/references/patterns.md"
+assert_file "$ROOT/skills/keelcode-algorithms/references/complexity.md"
+for f in "$ROOT/hooks/session-start.sh" "$ROOT/template/AGENTS.md" "$ROOT/template/AGENTS.small.md" "$ROOT/skills/keelcode-workflow/SKILL.md" "$ROOT/skills/keelcode-optimize/SKILL.md" "$ROOT/skills/keelcode-help/SKILL.md" "$ROOT/README.md"; do assert_grep "$f" "keelcode-algorithms"; done
+assert_grep "$ROOT/skills/keelcode-algorithms/SKILL.md" "keelcode scale"
+assert_grep "$ROOT/skills/keelcode-algorithms/SKILL.md" "brute"
+assert_file "$ROOT/evals/algorithms-improves-big-o/prompt.md"
 
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]

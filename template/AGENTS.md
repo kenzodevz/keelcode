@@ -5,7 +5,7 @@
 <!-- Project-specific rules written by humans go here. The installer never touches this section.
      Examples: "Payments code lives in src/billing and needs two reviewers." "Never edit generated files in src/gen." -->
 
-<!-- keelcode:begin — KeelCode v2.7. Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.8. Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode
 
 You are working in a repository that uses KeelCode. These rules apply to every AI coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline, Aider or any other). Where a rule names a capability your agent lacks, use the stated fallback.
@@ -73,6 +73,7 @@ Deterministic helpers, so every agent gets the same facts and verdicts: `bash .a
 | `keelcode-design-match` | Building or recreating a design, mockup, screenshot or Figma frame: pixel-compare until it matches |
 | `keelcode-security` | Security check: secrets, vulnerable dependencies, injection, auth and access control, with `keelcode audit` |
 | `keelcode-database` | Schema, migrations, backfills, indexes and slow queries without losing data, with `keelcode migration-check` |
+| `keelcode-algorithms` | Pick the right data structure and algorithm, prove the Big O with a brute-force oracle test and `keelcode scale`; hints-first for practice |
 | `keelcode-optimize` | Code is slow, laggy or heavy, or needs cleaning up: measure, fix the biggest cost, make it maintainable, prove it |
 | `keelcode-help` | The user says help, asks what you can do or how to use this |
 | `keelcode-lean` | Always: token habits. Details for long sessions, big repos and big logs |

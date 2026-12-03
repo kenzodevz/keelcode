@@ -17,6 +17,7 @@ description: Orchestrate a coding task end to end (discover, specify, plan, test
    - Failure you can't explain: `keelcode-debug` first.
    - Building from a design, mockup or Figma frame: add `keelcode-design-match`.
    - Slow, laggy, or "optimize / clean up / refactor": `keelcode-optimize` (with `keelcode-tdd` for any behaviour change).
+   - Big O, data structures, algorithms, interview practice, or logic that slows down as data grows: `keelcode-algorithms`.
    - Security check, secrets, auth or vulnerabilities: `keelcode-security`. Schema, migration, SQL or a slow query: `keelcode-database`.
    - Git or GitHub work (commits, branches, PRs, conflicts, releases, CI): `keelcode-git`.
    - "help" or "what can you do?": `keelcode-help` only.

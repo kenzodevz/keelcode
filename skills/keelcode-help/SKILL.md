@@ -31,6 +31,7 @@ The rest of this file is reference for specific questions.
 | "How do I know it worked?" | I run the project's checks and show `RESULT: PASS`. You can run them yourself: `bash .agents/scripts/keelcode verify`. |
 | "Can you copy a design?" | Yes, from an image, a Figma link or your own page. I compare screenshots until it matches 98% or more, and I show the score. |
 | "How do I turn it off?" | Create an empty file named `.keelcode-off` in the project folder, or remove it with the installer's `--uninstall`. |
+| "What's the Big O?" / "Help me with this LeetCode problem" | I pick the right data structure and algorithm (`keelcode-algorithms`), test it against a simple version, and measure how it grows with `keelcode scale`. Practicing? I give hints instead of the answer. |
 | "Is my code safe?" | I run a security check (`keelcode audit`): leaked keys, vulnerable packages and risky code, then fix what's real with tests. |
 | "Is it set up?" | Show `keelcode status`. If it isn't, offer to set it up now (`keelcode-setup` in Claude Code, or the installer). |
 
@@ -45,6 +46,7 @@ Run in a terminal, in the project folder:
 | `bash .agents/scripts/keelcode commands` | Every command, with details |
 | `bash .agents/scripts/keelcode verify` | Run all checks |
 | `bash .agents/scripts/keelcode audit` | Security check |
+| `bash .agents/scripts/keelcode scale -- <cmd with {n}>` | Measure how code grows (Big O) |
 | `bash .agents/scripts/keelcode migration-check` | Find risky database changes |
 | `bash .agents/scripts/keelcode learn on` / `off` | Learning mode |
 | `bash .agents/scripts/keelcode recall` / `recall off` | Learning from past chats |

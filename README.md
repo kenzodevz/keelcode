@@ -41,6 +41,7 @@ Then ask for what you want in normal words. New to the terminal? Read the step-b
   - [Guards: rules agents can't talk their way around](#guards-rules-agents-cant-talk-their-way-around)
   - [Version control that never loses work](#version-control-that-never-loses-work)
   - [Faster, smoother, cleaner code](#faster-smoother-cleaner-code)
+  - [Data structures and algorithms](#data-structures-and-algorithms)
   - [Security and databases](#security-and-databases)
   - [Understands messy prompts](#understands-messy-prompts)
   - [Saving tokens](#saving-tokens)
@@ -156,6 +157,7 @@ Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so e
 | `keelcode-design-match` | Rebuild a design from an image, a Figma frame or your own page; screenshot, pixel-compare and fix until the match is 98% or more | new |
 | `keelcode-security` | Security check: leaked secrets, vulnerable dependencies, injection, auth and access control (OWASP Top 10 in plain words), each real finding proved with a test. `keelcode audit` does the scanning | new |
 | `keelcode-database` | Safe schema changes, migrations, batched backfills, indexes and slow-query fixes; destructive database commands are guarded | new |
+| `keelcode-algorithms` | Data structures and algorithms: picks the right structure and pattern, proves the Big O with a brute-force oracle test and `keelcode scale` measurements, and gives hints instead of answers when you're practicing | new |
 | `keelcode-optimize` | Faster, smoother, cleaner code: measure, fix the biggest cost, tidy for maintainability, prove it with before → after numbers | new |
 | `keelcode-lean` | Token habits: targeted reading, capped output, concise replies, handoff notes, delegated searches | new |
 
@@ -315,6 +317,7 @@ bash .agents/scripts/keelcode recall                  # learn from past chats
 bash .agents/scripts/keelcode bench --name search -- node scripts/search.js   # time it; run again after a change → before/after
 bash .agents/scripts/keelcode audit                   # security: secrets in tracked files, vulnerable dependencies, risky code
 bash .agents/scripts/keelcode migration-check         # destructive database migrations (drop, truncate, rename, type change…)
+bash .agents/scripts/keelcode scale -- python3 solve.py {n}   # time it at growing n → "Growth: O(n²)"
 bash .agents/scripts/keelcode shot http://localhost:5173 build.png --width 1440
 bash .agents/scripts/keelcode design-diff design.png build.png   # Match: 98.7% … RESULT: PASS
 ```
@@ -379,6 +382,26 @@ Say "it's slow", "this page lags" or "clean up this code", and `keelcode-optimiz
 5. It reports a **before → after** table, for example `findDuplicates: 1545 ms → 45 ms (97% faster)`.
 
 The playbook covers web frontends, backends and APIs, mobile and desktop apps, data scripts and memory.
+
+### Data structures and algorithms
+
+Ask *"what's the Big O of this?"*, *"why does this get slow with a lot of users?"* or *"help me with this LeetCode problem"*, and `keelcode-algorithms` takes over. It checks the input size to know how fast the code must be, writes a simple brute-force version first, matches the problem to a pattern (hash map, two pointers, sliding window, binary search, BFS/DFS, heap, union-find, dynamic programming…), and proves the faster version with a test that compares it to the brute force on hundreds of random inputs.
+
+Then it measures, instead of guessing (real output for a nested loop):
+
+```text
+$ bash .agents/scripts/keelcode scale --start 150 -- python3 q.py {n}
+Scaling: python3 q.py {n} (median of 3 runs; start-up 13 ms subtracted)
+  …
+  n=1200           75 ms
+  n=2400          265 ms
+  n=4800          955 ms
+  n=9600         3755 ms
+Growth: O(n²) (slope 1.96 on a log-log fit)
+At n=96000 expect about 6 min.
+```
+
+Practicing for interviews or homework? It gives one hint at a time instead of the full answer. References: [patterns](skills/keelcode-algorithms/references/patterns.md) and [complexity tables](skills/keelcode-algorithms/references/complexity.md).
 
 ### Security and databases
 

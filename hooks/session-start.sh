@@ -48,6 +48,7 @@ KeelCode plugin is active. The user writes normal requests and never types skill
    - Bug, crash, error or failing test: keelcode-debug first, then keelcode-tdd and keelcode-verify.
    - Build, recreate or match a design, mockup, screenshot or Figma frame: keelcode-design-match (with keelcode-tdd for behaviour).
    - Slow, laggy, heavy, or "optimize / clean up / refactor / improve quality": keelcode-optimize.
+   - Big O, data structures, algorithms, LeetCode or interview practice, code that slows down as data grows: keelcode-algorithms.
    - Security check, secrets, auth, permissions, vulnerabilities: keelcode-security. Database, schema, migration, SQL, slow query: keelcode-database.
    - Git or GitHub work (commit, branch, push, PR, merge conflict, release, tag, CI, .gitignore, repo security): keelcode-git. Work on a branch, protect uncommitted work, and never run destructive git commands unless the user asked for exactly that.
    - "help", "what can you do?", "how do I use this?": keelcode-help.

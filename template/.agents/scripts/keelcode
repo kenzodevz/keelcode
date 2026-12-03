@@ -29,6 +29,8 @@
 #                                          vulnerabilities (with the ecosystem's audit tool), risky code patterns
 #   keelcode migration-check [--all|--base REF]  Flag destructive database migrations (drops, truncates, type changes,
 #                                          renames, NOT NULL, DELETE without WHERE) in changed or all migration files
+#   keelcode scale [--start N|--sizes a,b,c] -- <cmd with {n}>   Time a command at growing sizes and estimate its
+#                                          Big O (O(n), O(n²)…) from the measurements
 #   keelcode status                        Is this project set up? Learning mode, lessons, last check, next step
 #   keelcode help                          Friendly guide for new users (also: keelcode --help)
 #
@@ -52,7 +54,7 @@ pick_python() {
   return 1
 }
 
-usage() { sed -n '2,35p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 friendly_help() {
   cat <<'EOF'
@@ -744,6 +746,85 @@ migration_check() {
   echo "RESULT: PASS ($warns to review)"
 }
 
+# ---------------------------------------------------------------- scale
+# Times a command at growing input sizes and estimates its growth rate (Big O) from the
+# slope of log(time) against log(n). The command must do work of size n; write {n} where n goes.
+median_ms() { # median_ms RUNS CMD... -> prints the median wall time in ms, or fails
+  local runs=$1 i t0 t1 times=""; shift
+  for i in $(seq 1 "$runs"); do
+    t0=$(now_ms); "$@" >/dev/null 2>"$SCALE_ERR" || return 1; t1=$(now_ms)
+    times="$times$((t1 - t0))
+"
+    [ $((t1 - t0)) -lt "${SCALE_BUDGET:-999999}" ] || break   # one slow run is enough
+  done
+  printf '%s' "$times" | sort -n | awk '{ a[NR] = $1 } END { print a[int((NR + 1) / 2)] }'
+}
+scale() {
+  local start=1000 sizes="" budget=2000 runs=3 maxn=10
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --start) start=${2:-}; shift 2 ;;
+      --sizes) sizes=${2:-}; shift 2 ;;
+      --budget) budget=${2:-}; shift 2 ;;
+      --runs) runs=${2:-}; shift 2 ;;
+      --) shift; break ;;
+      *) break ;;
+    esac
+  done
+  local usage="usage: keelcode scale [--start N] [--sizes 1000,2000,4000] [--budget MS] [--runs N] -- <command with {n}>"
+  [ $# -gt 0 ] || { echo "$usage" >&2; exit 2; }
+  local a has=0
+  for a in "$@"; do case "$a" in *"{n}"*) has=1 ;; esac; done
+  [ "$has" = 1 ] || { echo "keelcode scale: put {n} where the input size goes, e.g. -- python3 solve.py {n}" >&2; echo "$usage" >&2; exit 2; }
+  for a in "$start" "$budget" "$runs"; do case "$a" in ''|*[!0-9]*) echo "keelcode scale: --start, --budget and --runs must be numbers" >&2; exit 2 ;; esac; done
+  SCALE_ERR=$(mktemp); SCALE_BUDGET=$budget
+  with_n() { local n=$1 x; shift; local out=(); for x in "$@"; do out+=("${x//\{n\}/$n}"); done; median_ms "$runs" "${out[@]}"; }
+  local base t n list="" count=0 prev=""
+  base=$(with_n 1 "$@") || base=0
+  echo "Scaling: $* (median of $runs runs; start-up ${base} ms subtracted)"
+  if [ -n "$sizes" ]; then set -- "$@"; for n in $(printf '%s' "$sizes" | tr ',' ' '); do
+      case "$n" in ''|*[!0-9]*) echo "keelcode scale: --sizes must be numbers separated by commas" >&2; rm -f "$SCALE_ERR"; exit 2 ;; esac
+      t=$(with_n "$n" "$@") || { echo "keelcode scale: the command failed at n=$n:"; tail -n 15 "$SCALE_ERR"; rm -f "$SCALE_ERR"; return 1; }
+      printf '  n=%-10s %6s ms\n' "$n" "$t"; list="$list$n $t
+"; done
+  else
+    n=$start
+    while [ "$count" -lt "$maxn" ]; do
+      t=$(with_n "$n" "$@") || { echo "keelcode scale: the command failed at n=$n:"; tail -n 15 "$SCALE_ERR"; rm -f "$SCALE_ERR"; return 1; }
+      printf '  n=%-10s %6s ms\n' "$n" "$t"; list="$list$n $t
+"; count=$((count + 1))
+      [ $((t - base)) -lt "$budget" ] || break
+      # Stop before a step that would likely take far longer than the budget.
+      if [ -n "${prev:-}" ] && [ $((prev - base)) -gt 0 ] && [ $(( (t - base) * (t - base) / (prev - base) )) -gt $((budget * 3)) ]; then break; fi
+      prev=$t
+      n=$((n * 2))
+    done
+  fi
+  rm -f "$SCALE_ERR"
+  printf '%s' "$list" | awk -v base="$base" '
+    { n[NR] = $1; w = $2 - base; if (w < 1) w = 1; t[NR] = w }
+    END {
+      k = 0; for (i = 1; i <= NR; i++) if (t[i] >= 20) { k++; x[k] = log(n[i]); y[k] = log(t[i]) }
+      if (k < 3) { k = 0; for (i = 1; i <= NR; i++) { k++; x[k] = log(n[i]); y[k] = log(t[i]) }; note = "  ⚠️  Too fast to measure well: try a bigger --start." }
+      if (k < 2) { print "  ⚠️  Need at least 2 sizes."; exit 0 }
+      sx = sy = sxx = sxy = 0
+      for (i = 1; i <= k; i++) { sx += x[i]; sy += y[i]; sxx += x[i] * x[i]; sxy += x[i] * y[i] }
+      d = k * sxx - sx * sx; s = (d == 0) ? 0 : (k * sxy - sx * sy) / d
+      if (s < 0.3) g = "O(1) or O(log n)"
+      else if (s < 0.8) g = "sublinear, like O(√n)"
+      else if (s < 1.35) g = "O(n) or O(n log n)"
+      else if (s < 1.7) g = "between O(n log n) and O(n²)"
+      else if (s < 2.5) g = "O(n²)"
+      else if (s < 3.5) g = "O(n³)"
+      else g = "faster than O(n³): maybe exponential"
+      if (note != "") print note
+      printf "Growth: %s (slope %.2f on a log-log fit)\n", g, s
+      big = n[NR] * 10; est = t[NR] * exp(s * log(10))
+      if (est < 1000) e = sprintf("%d ms", est); else if (est < 120000) e = sprintf("%.1f s", est / 1000); else e = sprintf("%.0f min", est / 60000)
+      printf "At n=%d expect about %s.\n", big, e
+    }'
+}
+
 # ---------------------------------------------------------------- update notice
 # Compares the installed version with the latest published one, at most once a day.
 # KEELCODE_NO_UPDATE_CHECK=1 turns it off; KEELCODE_UPDATE_URL points it elsewhere. Never fails.
@@ -831,6 +912,7 @@ case "$cmd" in
   repo-check) repo_check "$@" ;;
   audit) audit "$@" ;;
   migration-check) migration_check "$@" ;;
+  scale) scale "$@" ;;
   help|-h|--help) friendly_help ;;
   commands) usage ;;
   *) echo "keelcode: unknown command '$cmd'" >&2; usage >&2; exit 2 ;;
