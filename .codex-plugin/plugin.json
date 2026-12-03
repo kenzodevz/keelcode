@@ -1,6 +1,6 @@
 {
   "name": "keelcode",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Keeps your AI on course: spec-first, test-first, verified work with safe Git, automatic skill routing, messy-prompt understanding and learning from past chats.",
   "author": {
     "name": "Mark Operiano",

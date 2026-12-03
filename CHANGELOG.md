@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0 — 2026-12-03
+- **Projects refresh themselves after an update.** When the plugin or extension is newer than a project's KeelCode files (`.agents/.keelcode-version`), the startup hook tells the AI to re-run `keelcode-setup` before the first code change. Notes, lessons, profile and code are kept.
+- **"Updating" sections** in the README and INSTALL.md with the update commands for Claude Code, Codex, Gemini CLI and script installs. `keelcode status` points there when a new version is out.
+- README organized with a quick start and a table of contents.
+
 ## 2.6.0 — 2026-12-03
 - **`keelcode-security` skill:** a security check in plain words. It runs the audit, handles leaked secrets (remove, move to env, rotate), maps the attack surface with a ten-minute threat model (`references/threat-model.md`), walks the OWASP Top 10 as a checklist, proves each real finding with a failing attack test before fixing it, and reports with severities.
 - **`keelcode audit`:** scans every tracked file for secrets and key files (`git-safety.sh --all`, new), runs the stack's dependency auditor when present (npm, pnpm, pip-audit, cargo audit, govulncheck, bundle-audit, composer), and lists risky code lines to review (eval, innerHTML, shell=True, verify=False, string-built SQL, wide CORS, debug mode, weak hashes). Fails on secrets and on reported vulnerabilities.

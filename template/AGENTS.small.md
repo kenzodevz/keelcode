@@ -4,7 +4,7 @@
 
 <!-- Project-specific rules written by humans go here. The installer never touches this section. -->
 
-<!-- keelcode:begin — KeelCode v2.6 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.7 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode (compact)
 
 Follow these steps for EVERY task. Do one step at a time. Do not skip a step.

@@ -5,7 +5,7 @@
 <!-- Project-specific rules written by humans go here. The installer never touches this section.
      Examples: "Payments code lives in src/billing and needs two reviewers." "Never edit generated files in src/gen." -->
 
-<!-- keelcode:begin — KeelCode v2.6. Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.7. Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode
 
 You are working in a repository that uses KeelCode. These rules apply to every AI coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline, Aider or any other). Where a rule names a capability your agent lacks, use the stated fallback.

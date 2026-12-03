@@ -771,7 +771,7 @@ update_notice() {
   fi
   if newer "$latest" "$mine"; then
     echo "  ⬆️  Update available: $mine → $latest"
-    echo "      Claude Code plugin: /plugin marketplace update keelcode. Otherwise: git pull in your KeelCode folder, then run install.sh again."
+    echo "      How to update: see \"Updating\" in the KeelCode README (one or two commands for your AI)."
   fi
   return 0
 }

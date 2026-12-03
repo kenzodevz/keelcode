@@ -69,7 +69,16 @@ TXT
 Project status: set up, but .agents/project/profile.md is still a PLACEHOLDER. Before the first request that changes code, run keelcode-discover (and keelcode-verify if .agents/recipes/checks.sh says CONFIGURED=0). Say so in one line.
 TXT
   ;;
-  *) cat <<'TXT'
+  *)
+    here=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
+    newv=$(sed -n 's/^VERSION="\(.*\)"/\1/p' "$here/install.sh" 2>/dev/null | head -n1)
+    oldv=$(cat "$dir/.agents/.keelcode-version" 2>/dev/null)
+    if [ -n "$newv" ] && [ "$oldv" != "$newv" ]; then cat <<TXT
+
+KeelCode was updated (${oldv:-older} → $newv). Before the first request that changes code, run the keelcode-setup skill without asking to refresh this project's KeelCode files. It keeps the user's notes, lessons and code. Say so in one line.
+TXT
+    fi
+    cat <<'TXT'
 
 Project status: set up. Read .agents/project/profile.md before changing code. Verify with: bash .agents/scripts/keelcode verify
 TXT

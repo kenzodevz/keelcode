@@ -33,6 +33,7 @@ Then ask for what you want in normal words. New to the terminal? Read the step-b
   - [Codex plugin or Gemini CLI extension](#codex-plugin-or-gemini-cli-extension)
   - [Into a project (any agent)](#into-a-project-any-agent)
   - [What each adapter does](#what-each-adapter-does)
+- [Updating](#updating)
 - [Using KeelCode](#using-keelcode)
   - [Everyday use and commands](#everyday-use-and-commands)
   - [Examples](#examples)
@@ -265,6 +266,19 @@ Commit the result. The team and every agent now share it.
 | **Anything else** | nothing | Point it at `AGENTS.md` once ("read AGENTS.md and follow it") |
 
 Agents without automatic skill loading still work: `AGENTS.md` lists every skill with its path and trigger, and instructs the agent to open the file before each phase.
+
+## Updating
+
+When new skills or fixes are added to this repository, update the copy your AI uses. `keelcode status` tells you when a newer version is out.
+
+| You installed it as | Update with (in a terminal) |
+| --- | --- |
+| **Claude Code plugin** | `claude plugin marketplace update keelcode` then `claude plugin update keelcode@keelcode`, then restart Claude Code |
+| **Codex plugin** | `codex plugin marketplace upgrade keelcode` then `codex plugin add keelcode@keelcode`, then restart Codex |
+| **Gemini CLI extension** | `gemini extensions update keelcode` (automatic if you installed with `--auto-update`) |
+| **Script install** (Cursor, Copilot, others) | `git -C ~/keelcode pull`, then run your install line again in each project |
+
+**Your projects refresh themselves.** With the plugins, the next time you open a project, the AI sees that KeelCode was updated and refreshes that project's KeelCode files (`AGENTS.md` block, helper scripts) on its own. Your notes, lessons, profile and code are always kept. Commit the refreshed files afterwards.
 
 ## Using KeelCode
 

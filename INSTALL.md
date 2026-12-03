@@ -103,6 +103,23 @@ AI:   I understand: saving with an empty title crashes the app. I'll find the ca
 
 ---
 
+## Updating 🔄
+
+When something new is added to KeelCode, type this in a terminal:
+
+| Your AI | Type |
+| --- | --- |
+| Claude Code | `claude plugin marketplace update keelcode` then `claude plugin update keelcode@keelcode` |
+| Codex | `codex plugin marketplace upgrade keelcode` then `codex plugin add keelcode@keelcode` |
+| Gemini CLI | `gemini extensions update keelcode` |
+| Others | `git -C ~/keelcode pull`, then repeat step 2 in your project |
+
+Then restart your AI. That's all: each project updates its own KeelCode files the next time you open it. Your notes and lessons are kept.
+
+💡 Not sure if there's a new version? Run `bash .agents/scripts/keelcode status`.
+
+---
+
 ## Something wrong?
 
 - **Is it set up? What's next?** Run `bash .agents/scripts/keelcode status` in your project folder.

@@ -1306,5 +1306,20 @@ assert_nogrep /tmp/keelcode-cli.log "Update available"
 inst --target "$R" --uninstall; assert_nofile "$R/.agents/.keelcode-version"
 rm -rf "$R" "$U" "$C"
 
+t "hook-refreshes-after-update"
+D=$(fresh); inst --target "$D" --plugin; printf "REAL\n" > "$D/.agents/project/profile.md"
+echo '{}' | CLAUDE_PROJECT_DIR="$D" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" > /tmp/keelcode-hook.log 2>&1
+assert_nogrep /tmp/keelcode-hook.log "was updated"
+printf '2.0.0\n' > "$D/.agents/.keelcode-version"
+echo '{}' | CLAUDE_PROJECT_DIR="$D" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" > /tmp/keelcode-hook.log 2>&1
+assert_grep /tmp/keelcode-hook.log "KeelCode was updated (2.0.0"
+assert_grep /tmp/keelcode-hook.log "keelcode-setup"
+rm -f "$D/.agents/.keelcode-version"
+echo '{}' | CLAUDE_PROJECT_DIR="$D" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" > /tmp/keelcode-hook.log 2>&1
+assert_grep /tmp/keelcode-hook.log "KeelCode was updated (older"
+rm -rf "$D"
+assert_grep "$ROOT/README.md" "## Updating"
+assert_grep "$ROOT/INSTALL.md" "claude plugin update keelcode@keelcode"
+
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]
