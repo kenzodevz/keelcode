@@ -1289,7 +1289,8 @@ assert_file "$R/.agents/.keelcode-version"
 [ "$(cat "$R/.agents/.keelcode-version")" = "$VER" ] && ok || no "version file should hold $VER"
 U=$(mktemp -d); C=$(mktemp -d)
 printf '{\n  "name": "keelcode",\n  "version": "99.1.0"\n}\n' > "$U/plugin.json"
-up() { (cd "$R" && KEELCODE_NO_UPDATE_CHECK= XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="file://$U/plugin.json" bash "$AE" status >/tmp/keelcode-cli.log 2>&1); }
+UURL="file://$U/plugin.json"; command -v cygpath >/dev/null 2>&1 && UURL="file:///$(cygpath -m "$U")/plugin.json"   # native curl on Windows
+up() { (cd "$R" && KEELCODE_NO_UPDATE_CHECK= XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="$UURL" bash "$AE" status >/tmp/keelcode-cli.log 2>&1); }
 up; assert_grep /tmp/keelcode-cli.log "Update available: $VER → 99.1.0"
 printf '{ "version": "0.0.1" }\n' > "$U/plugin.json"
 up; assert_grep /tmp/keelcode-cli.log "Update available: $VER → 99.1.0"   # cached for a day
@@ -1298,7 +1299,7 @@ up; assert_nogrep /tmp/keelcode-cli.log "Update available"
 printf '{ "version": "%s" }\n' "$VER" > "$U/plugin.json"; rm -rf "$C"; mkdir -p "$C"
 up; assert_nogrep /tmp/keelcode-cli.log "Update available"
 printf '{ "version": "99.1.0" }\n' > "$U/plugin.json"; rm -rf "$C"; mkdir -p "$C"
-(cd "$R" && KEELCODE_NO_UPDATE_CHECK=1 XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="file://$U/plugin.json" bash "$AE" status >/tmp/keelcode-cli.log 2>&1)
+(cd "$R" && KEELCODE_NO_UPDATE_CHECK=1 XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="$UURL" bash "$AE" status >/tmp/keelcode-cli.log 2>&1)
 assert_nogrep /tmp/keelcode-cli.log "Update available"
 (cd "$R" && KEELCODE_NO_UPDATE_CHECK= XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="file:///nonexistent/x.json" bash "$AE" status >/tmp/keelcode-cli.log 2>&1) && ok || no "status must not fail offline"
 assert_nogrep /tmp/keelcode-cli.log "Update available"
