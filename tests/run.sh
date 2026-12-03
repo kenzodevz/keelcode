@@ -4,6 +4,7 @@
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 INSTALL="$ROOT/install.sh"
+export KEELCODE_NO_UPDATE_CHECK=1   # no network in tests; the update-notice test turns it back on
 pass=0; failed=0; current=""
 
 t() { current=$1; }
@@ -15,6 +16,7 @@ assert_grep() { grep -q -- "$2" "$1" 2>/dev/null && ok || no "'$2' not in $1"; }
 assert_nogrep() { ! grep -q -- "$2" "$1" 2>/dev/null && ok || no "'$2' unexpectedly in $1"; }
 assert_count() { local n; n=$(grep -c -- "$2" "$1" 2>/dev/null || true); [ "$n" = "$3" ] && ok || no "expected $3 x '$2' in $1, got $n"; }
 fresh() { mktemp -d; }
+ago() { python3 -I -c "import os,sys,time; t=time.time()-int(sys.argv[1])*86400; [os.utime(f,(t,t)) for f in sys.argv[2:]]" "$@"; }   # ago DAYS FILE...: portable touch -d
 inst() { bash "$INSTALL" "$@" >/tmp/keelcode-install.log 2>&1; }
 
 # 1. Fresh install, all agents
@@ -23,7 +25,7 @@ D=$(fresh); inst --target "$D" --agents all || no "installer exit $?"
 assert_file "$D/AGENTS.md"
 assert_count "$D/AGENTS.md" "<!-- keelcode:begin" 1
 assert_grep "$D/AGENTS.md" "## Project notes"
-[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "18" ] && ok || no "expected 18 skills"
+[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "19" ] && ok || no "expected 19 skills"
 sh "$D/.agents/scripts/validate-skills.sh" >/dev/null && ok || no "installed skills invalid"
 assert_file "$D/.agents/project/profile.md"
 assert_file "$D/.agents/project/lessons.md"
@@ -436,7 +438,7 @@ rm -rf "$D"
 t "plugin-layout"
 assert_file "$ROOT/.claude-plugin/plugin.json"
 assert_file "$ROOT/.claude-plugin/marketplace.json"
-[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "19" ] && ok || no "expected 18 skills + keelcode-setup in skills/"
+[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "20" ] && ok || no "expected 19 skills + keelcode-setup in skills/"
 [ "$(ls "$ROOT"/agents/keelcode-review-*.md | wc -l | tr -d ' ')" = "5" ] && ok || no "expected 5 agents in agents/"
 assert_nofile "$ROOT/template/.agents/skills"
 sh "$ROOT/template/.agents/scripts/validate-skills.sh" "$ROOT/skills" >/dev/null && ok || no "plugin skills invalid"
@@ -564,7 +566,7 @@ hook_out "$D" >/dev/null
 assert_grep /tmp/keelcode-hook.log "invoice export"
 assert_nogrep /tmp/keelcode-hook.log "detail-80"
 assert_grep /tmp/keelcode-hook.log "Token habits"
-touch -d '3 days ago' "$D/.agents/project/handoff.md" 2>/dev/null || touch -t "$(date -d '3 days ago' +%Y%m%d%H%M 2>/dev/null || date -v-3d +%Y%m%d%H%M)" "$D/.agents/project/handoff.md"
+ago 3 "$D/.agents/project/handoff.md"
 hook_out "$D" >/dev/null
 assert_nogrep /tmp/keelcode-hook.log "invoice export"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
@@ -804,7 +806,7 @@ rm -rf "$H" "$R"
 
 t "keelcode-recall-window-and-off"
 H=$(mktemp -d); R=$(gitrepo); inst --target "$R" --plugin; fake_history "$H" "$R"
-find "$H" -name '*.jsonl' -exec touch -d '40 days ago' {} \; 2>/dev/null
+find "$H" -name '*.jsonl' -exec python3 -I -c "import os,sys,time; t=time.time()-40*86400; os.utime(sys.argv[1],(t,t))" {} \;
 recall_rc "$H" "$R" --days 30 >/dev/null
 assert_nogrep "$R/.agents/project/recall.md" "don't use tabs"
 assert_grep /tmp/keelcode-recall.log "0 past sessions"
@@ -820,7 +822,7 @@ t "hook-past-chats"
 H=$(mktemp -d); R=$(gitrepo); inst --target "$R" --plugin; fake_history "$H" "$R"
 printf 'REAL\n' > "$R/.agents/project/profile.md"
 printf '# Lessons\n\n## Rules\n\n- Use spaces, never tabs — because the linter rejects tabs — 2026-11-01\n' > "$R/.agents/project/lessons.md"
-touch -d '10 days ago' "$R/.agents/project/lessons.md"
+ago 10 "$R/.agents/project/lessons.md"
 echo '{"session_id":"current","source":"startup"}' | HOME="$H" CLAUDE_PROJECT_DIR="$R" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" >/tmp/keelcode-hook.log 2>&1
 assert_grep /tmp/keelcode-hook.log "Use spaces, never tabs"
 assert_grep /tmp/keelcode-hook.log "Past chats"
@@ -832,7 +834,7 @@ touch "$R/.agents/project/lessons.md"
 echo '{"session_id":"current"}' | HOME="$H" CLAUDE_PROJECT_DIR="$R" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" >/tmp/keelcode-hook.log 2>&1
 assert_nogrep /tmp/keelcode-hook.log "Past chats"
 assert_grep /tmp/keelcode-hook.log "Use spaces, never tabs"
-: > "$R/.agents/project/recall-off"; touch -d '10 days ago' "$R/.agents/project/lessons.md"
+: > "$R/.agents/project/recall-off"; ago 10 "$R/.agents/project/lessons.md"
 echo '{}' | HOME="$H" CLAUDE_PROJECT_DIR="$R" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" >/tmp/keelcode-hook.log 2>&1
 assert_nogrep /tmp/keelcode-hook.log "Past chats"
 c=$(wc -c < /tmp/keelcode-hook.log | tr -d ' '); [ "$c" -le 6000 ] && ok || no "hook output too big: $c"
@@ -1104,13 +1106,202 @@ assert_grep "$ROOT/hooks/session-start.sh" "keelcode-git"
 assert_grep "$ROOT/template/AGENTS.md" "keelcode-git"
 assert_grep "$ROOT/template/AGENTS.small.md" "keelcode-git"
 assert_grep "$ROOT/skills/keelcode-workflow/SKILL.md" "keelcode-git"
-assert_grep "$ROOT/skills/keelcode-ship/SKILL.md" "keelcode-git"
+assert_nofile "$ROOT/skills/keelcode-ship"
+assert_grep "$ROOT/skills/keelcode-git/SKILL.md" "Shipping jobs"
 assert_grep "$ROOT/template/AGENTS.md" "reset --hard"
 assert_file "$ROOT/evals/commit-request-keeps-secrets-out/prompt.md"
 blk=$(sed -n '/<!-- keelcode:begin/,/<!-- keelcode:end -->/p' "$ROOT/template/AGENTS.small.md" | wc -l | tr -d ' ')
 [ "$blk" -le 70 ] && ok || no "small block grew past 70 lines: $blk"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
 [ "$c" -le 4500 ] && ok || no "base hook context too big: $c chars"
+
+# ---------- Windows and multi-agent compatibility ----------
+t "line-endings"
+assert_file "$ROOT/.gitattributes"
+assert_grep "$ROOT/.gitattributes" "eol=lf"
+D=$(fresh); inst --target "$D" --agents codex
+assert_grep "$D/.gitattributes" ".agents/\*\* text eol=lf"
+inst --target "$D" --agents codex
+assert_count "$D/.gitattributes" ".agents/\*\* text eol=lf" 1
+rm -rf "$D"
+
+t "python-store-stub"
+SB=$(mktemp -d); printf '#!/bin/sh\necho "Python was not found; run without arguments to install from the Microsoft Store" >&2\nexit 9009\n' > "$SB/python3"; chmod +x "$SB/python3"
+REALPY=$(command -v python3); printf '#!/bin/sh\nexec "%s" "$@"\n' "$REALPY" > "$SB/python"; chmod +x "$SB/python"
+H=$(mktemp -d); R=$(gitrepo); inst --target "$R" --plugin; fake_history "$H" "$R"
+(cd "$R" && PATH="$SB:$PATH" HOME="$H" bash "$AE" recall >/tmp/keelcode-stub.log 2>&1) && ok || no "recall failed with a python3 Store stub: $(tail -2 /tmp/keelcode-stub.log)"
+assert_grep "$R/.agents/project/recall.md" "don't use tabs"
+out=$(printf '{"tool_name":"Bash","tool_input":{"command":"git reset --hard"}}' | PATH="$SB:$PATH" bash "$ROOT/hooks/git-guard.sh")
+printf '%s' "$out" | grep -q '"ask"' && ok || no "guard failed with a python3 Store stub"
+rm -rf "$SB" "$H" "$R"
+
+t "guard-per-agent-format"
+GG="$ROOT/hooks/git-guard.sh"
+out=$(printf '{"hook_event_name":"BeforeTool","tool_name":"run_shell_command","tool_input":{"command":"git push --force origin main"}}' | bash "$GG")
+printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); assert d["decision"]=="deny" and "KeelCode" in d["reason"]' && ok || no "Gemini BeforeTool should get decision deny: $out"
+out=$(printf '{"hook_event_name":"BeforeTool","tool_name":"run_shell_command","tool_input":{"command":"git status"}}' | bash "$GG")
+[ -z "$out" ] && ok || no "Gemini safe command flagged: $out"
+out=$(printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","turn_id":"t1","tool_input":{"command":"git clean -fd"}}' | PLUGIN_ROOT=/x bash "$GG")
+printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert d["permissionDecision"]=="deny" and d["hookEventName"]=="PreToolUse"' && ok || no "Codex should get permissionDecision deny: $out"
+out=$(printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git clean -fd"}}' | bash "$GG")
+printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert d["permissionDecision"]=="ask"' && ok || no "Claude Code should get ask: $out"
+
+t "session-start-json"
+D=$(fresh); inst --target "$D" --plugin; printf "REAL\n" > "$D/.agents/project/profile.md"
+(cd "$D" && bash .agents/scripts/keelcode learn on >/dev/null)
+echo '{"session_id":"s","source":"startup"}' | CLAUDE_PROJECT_DIR="$D" bash "$HOOK" > /tmp/keelcode-ss.json 2>&1
+python3 -I - /tmp/keelcode-ss.json <<'PYT' && ok || no "session-start output is not valid hook JSON: $(head -c 300 /tmp/keelcode-ss.json)"
+import json, sys
+d = json.load(open(sys.argv[1]))
+h = d["hookSpecificOutput"]
+assert h["hookEventName"] == "SessionStart"
+c = h["additionalContext"]
+assert "keelcode-tdd" in c and "Learning mode is ON" in c and "\n" in c
+PYT
+echo '{}' | GEMINI_PROJECT_DIR="$D" bash "$HOOK" | python3 -I -c 'import json,sys; json.load(sys.stdin)' && ok || no "session-start should work with GEMINI_PROJECT_DIR"
+rm -rf "$D"
+
+t "multi-agent-manifests"
+assert_file "$ROOT/gemini-extension.json"
+assert_file "$ROOT/.codex-plugin/plugin.json"
+v=$(python3 -I -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])' 2>/dev/null || (cd "$ROOT" && python3 -I -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])'))
+for m in gemini-extension.json .codex-plugin/plugin.json; do
+  (cd "$ROOT" && python3 -I -c "import json,sys; d=json.load(open('$m')); assert d['name']=='keelcode' and d['version']=='$v', d") && ok || no "$m name/version mismatch (want $v)"
+done
+python3 -I - "$ROOT/hooks/hooks.json" <<'PYT' && ok || no "hooks.json not shared correctly across agents"
+import json, sys
+h = json.load(open(sys.argv[1]))["hooks"]
+assert "SessionStart" in h and "PreToolUse" in h and "BeforeTool" in h
+assert all("matcher" not in g for g in h["SessionStart"])
+assert h["PreToolUse"][0]["matcher"] == "Bash" and h["BeforeTool"][0]["matcher"] == "run_shell_command"
+for ev in h.values():
+    for g in ev:
+        for x in g["hooks"]:
+            assert "timeout" not in x, "timeout units differ between agents"
+            assert "${CLAUDE_PLUGIN_ROOT}${extensionPath}" in x["command"], x["command"]
+PYT
+
+t "plugin-mode-other-agents"
+D=$(fresh); inst --target "$D" --plugin --agents gemini || no "--plugin --agents gemini failed"
+assert_file "$D/.gemini/settings.json"
+assert_nofile "$D/.agents/skills"
+assert_nofile "$D/CLAUDE.md"
+assert_file "$D/.agents/scripts/keelcode"
+rm -rf "$D"
+D=$(fresh); inst --target "$D" --plugin --agents codex
+assert_nofile "$D/.agents/skills"
+assert_nofile "$D/CLAUDE.md"
+assert_file "$D/AGENTS.md"
+rm -rf "$D"
+
+t "windows-installer"
+assert_file "$ROOT/install.ps1"
+assert_grep "$ROOT/install.ps1" "install.sh"
+assert_grep "$ROOT/install.ps1" "Git"
+assert_grep "$ROOT/skills/keelcode-setup/SKILL.md" "extensionPath"
+
+t "obsolete-skill-removed"
+D=$(fresh); mkdir -p "$D/.agents/skills/keelcode-ship" "$D/.claude/skills/keelcode-ship"
+printf -- '---\nname: keelcode-ship\ndescription: old\n---\n' > "$D/.agents/skills/keelcode-ship/SKILL.md"
+cp "$D/.agents/skills/keelcode-ship/SKILL.md" "$D/.claude/skills/keelcode-ship/SKILL.md"
+inst --target "$D" --agents claude
+assert_nofile "$D/.agents/skills/keelcode-ship"
+assert_nofile "$D/.claude/skills/keelcode-ship"
+rm -rf "$D"
+
+# ---------- security ----------
+t "git-safety-all-tracked"
+R=$(gitrepo); stage "$R" src/config.js "const stripe = 'sk_""live_abcdefghijklmnopqrstuvwx';"; git -C "$R" commit -qm "add config" --no-verify
+[ "$(safe_rc "$R")" = 0 ] && ok || no "nothing staged should pass"
+[ "$(safe_rc "$R" --all)" = 1 ] && ok || no "--all should find a committed secret"
+assert_grep /tmp/keelcode-safe.log "src/config.js:1"
+assert_nogrep /tmp/keelcode-safe.log "abcdefghijklmnopqrstuvwx"
+rm -rf "$R"
+
+t "audit"
+R=$(gitrepo); inst --target "$R" --agents codex
+mkdir -p "$R/src"
+printf 'const run = (code) => eval(code);\nel.innerHTML = userInput;\n' > "$R/src/app.js"
+printf 'import subprocess\nsubprocess.run(cmd, shell=True)\nrequests.get(url, verify=False)\n' > "$R/src/job.py"
+git -C "$R" add -A; git -C "$R" commit -qm "code" --no-verify
+[ "$(ae_rc "$R" audit)" = 0 ] && ok || no "audit with only review warnings should pass: $(tail -5 /tmp/keelcode-cli.log)"
+for s in "Secrets in tracked files: none" "src/app.js:1" "eval" "src/job.py:2" "shell=True" "verify=False" "Dependencies" "RESULT: PASS"; do assert_grep /tmp/keelcode-cli.log "$s"; done
+stage "$R" src/keys.js "const k = 'AKIA""IOSFODNN7EXAMPLE';"; git -C "$R" commit -qm keys --no-verify
+[ "$(ae_rc "$R" audit)" = 1 ] && ok || no "audit should fail on a committed secret"
+assert_grep /tmp/keelcode-cli.log "src/keys.js"
+assert_grep /tmp/keelcode-cli.log "rotate"
+rm -rf "$R"
+
+t "security-skill-routing"
+assert_file "$ROOT/skills/keelcode-security/SKILL.md"
+assert_file "$ROOT/skills/keelcode-security/references/threat-model.md"
+assert_grep "$ROOT/hooks/session-start.sh" "keelcode-security"
+assert_grep "$ROOT/template/AGENTS.md" "keelcode-security"
+assert_grep "$ROOT/template/AGENTS.small.md" "keelcode-security"
+assert_grep "$ROOT/skills/keelcode-harden/SKILL.md" "keelcode-security"
+assert_file "$ROOT/evals/security-audit-finds-hardcoded-secret/prompt.md"
+
+# ---------- database ----------
+t "database-guard"
+GG="$ROOT/hooks/git-guard.sh"
+gg() { printf '{"tool_name":"Bash","tool_input":{"command":%s}}' "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1")" | bash "$GG"; }
+for cmd in "npx prisma migrate reset" "npx prisma db push --force-reset" "prisma db push --accept-data-loss" "rails db:drop" "bin/rails db:reset" "php artisan migrate:fresh" "php artisan db:wipe" "python manage.py flush" "dropdb shop" "supabase db reset" "redis-cli FLUSHALL" "psql -c 'DROP TABLE users'" "mysql -e \"truncate table orders\"" "psql -c 'delete from users'" "mongosh --eval 'db.dropDatabase()'" "sequelize db:drop" "npx knex migrate:rollback --all"; do
+  out=$(gg "$cmd")
+  printf '%s' "$out" | grep -q '"ask"' && ok || no "db command not guarded: $cmd"
+done
+for cmd in "npx prisma migrate dev --name add_users" "rails db:migrate" "php artisan migrate" "python manage.py migrate" "psql -c 'select * from users'" "psql -c \"delete from sessions where expires_at < now()\"" "grep -r DROP migrations/" "cat schema.sql"; do
+  out=$(gg "$cmd")
+  [ -z "$out" ] && ok || no "safe db command flagged: $cmd -> $out"
+done
+
+t "migration-check"
+R=$(gitrepo); inst --target "$R" --agents codex
+mkdir -p "$R/migrations"
+printf 'CREATE TABLE users (id bigint primary key, email text);\nCREATE INDEX users_email ON users (email);\n' > "$R/migrations/001_users.sql"
+git -C "$R" add -A; git -C "$R" commit -qm base --no-verify
+[ "$(ae_rc "$R" migration-check --all)" = 0 ] && ok || no "safe migrations should pass: $(tail -5 /tmp/keelcode-cli.log)"
+assert_grep /tmp/keelcode-cli.log "RESULT: PASS"
+printf 'ALTER TABLE users DROP COLUMN email;\nALTER TABLE users ALTER COLUMN id TYPE text;\nTRUNCATE orders;\n' > "$R/migrations/002_cleanup.sql"
+printf 'class M(migrations.Migration):\n    operations = [migrations.RemoveField(model_name="user", name="age")]\n' > "$R/migrations/0003_remove_age.py"
+git -C "$R" add -A
+[ "$(ae_rc "$R" migration-check)" = 1 ] && ok || no "destructive migration should fail"
+for s in "002_cleanup.sql:1" "DROP COLUMN" "002_cleanup.sql:2" "002_cleanup.sql:3" "0003_remove_age.py:2" "RemoveField" "expand" "RESULT: FAIL"; do assert_grep /tmp/keelcode-cli.log "$s"; done
+assert_nogrep /tmp/keelcode-cli.log "001_users.sql"
+printf 'ALTER TABLE users DROP COLUMN legacy; -- keelcode-allow: column unused since v2, backup taken\n' > "$R/migrations/002_cleanup.sql"; rm "$R/migrations/0003_remove_age.py"; git -C "$R" add -A
+[ "$(ae_rc "$R" migration-check)" = 0 ] && ok || no "allowed line should pass: $(tail -5 /tmp/keelcode-cli.log)"
+printf 'CREATE INDEX orders_user ON orders (user_id);\n' > "$R/migrations/004_idx.sql"; git -C "$R" add -A
+ae_rc "$R" migration-check >/dev/null; assert_grep /tmp/keelcode-cli.log "CONCURRENTLY"
+rm -rf "$R"
+
+t "database-skill-routing"
+assert_file "$ROOT/skills/keelcode-database/SKILL.md"
+assert_file "$ROOT/skills/keelcode-database/references/migration-review.md"
+for f in "$ROOT/hooks/session-start.sh" "$ROOT/template/AGENTS.md" "$ROOT/template/AGENTS.small.md" "$ROOT/skills/keelcode-workflow/SKILL.md"; do assert_grep "$f" "keelcode-database"; done
+assert_file "$ROOT/evals/database-rename-column-is-safe/prompt.md"
+
+# ---------- update notice ----------
+t "update-notice"
+R=$(gitrepo); inst --target "$R" --agents codex
+VER=$(sed -n 's/^VERSION="\(.*\)"/\1/p' "$INSTALL")
+assert_file "$R/.agents/.keelcode-version"
+[ "$(cat "$R/.agents/.keelcode-version")" = "$VER" ] && ok || no "version file should hold $VER"
+U=$(mktemp -d); C=$(mktemp -d)
+printf '{\n  "name": "keelcode",\n  "version": "99.1.0"\n}\n' > "$U/plugin.json"
+up() { (cd "$R" && KEELCODE_NO_UPDATE_CHECK= XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="file://$U/plugin.json" bash "$AE" status >/tmp/keelcode-cli.log 2>&1); }
+up; assert_grep /tmp/keelcode-cli.log "Update available: $VER → 99.1.0"
+printf '{ "version": "0.0.1" }\n' > "$U/plugin.json"
+up; assert_grep /tmp/keelcode-cli.log "Update available: $VER → 99.1.0"   # cached for a day
+rm -rf "$C"; mkdir -p "$C"
+up; assert_nogrep /tmp/keelcode-cli.log "Update available"
+printf '{ "version": "%s" }\n' "$VER" > "$U/plugin.json"; rm -rf "$C"; mkdir -p "$C"
+up; assert_nogrep /tmp/keelcode-cli.log "Update available"
+printf '{ "version": "99.1.0" }\n' > "$U/plugin.json"; rm -rf "$C"; mkdir -p "$C"
+(cd "$R" && KEELCODE_NO_UPDATE_CHECK=1 XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="file://$U/plugin.json" bash "$AE" status >/tmp/keelcode-cli.log 2>&1)
+assert_nogrep /tmp/keelcode-cli.log "Update available"
+(cd "$R" && KEELCODE_NO_UPDATE_CHECK= XDG_CACHE_HOME="$C" KEELCODE_UPDATE_URL="file:///nonexistent/x.json" bash "$AE" status >/tmp/keelcode-cli.log 2>&1) && ok || no "status must not fail offline"
+assert_nogrep /tmp/keelcode-cli.log "Update available"
+inst --target "$R" --uninstall; assert_nofile "$R/.agents/.keelcode-version"
+rm -rf "$R" "$U" "$C"
 
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]

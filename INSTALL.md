@@ -24,9 +24,26 @@ From now on, in **every** project, Claude does all of this by itself:
 
 ---
 
-## Other AIs (Codex, Gemini, Cursor…)
+## Codex or Gemini CLI: one setup too ✅
 
-These need a short setup **in each project**. On Windows, use **Git Bash**.
+Type these **once** in a terminal:
+
+| Your AI | Type |
+| --- | --- |
+| Codex | `codex plugin marketplace add kenzodevz/keelcode` then `codex plugin add keelcode@keelcode` |
+| Gemini CLI | `gemini extensions install https://github.com/kenzodevz/keelcode --auto-update` |
+
+**Codex only:** open Codex, type `/hooks`, and trust the KeelCode hooks (once).
+
+Restart your AI. Now it works like Claude Code: it picks skills by itself and sets up each new project the first time.
+
+---
+
+## Other AIs (Cursor, Copilot, Windsurf…) or without a plugin
+
+These need a short setup **in each project**.
+
+🪟 **Windows:** install [Git for Windows](https://git-scm.com/download/win) first. Then use the **Git Bash** app for the commands below, or in PowerShell type `powershell -ExecutionPolicy Bypass -File "$HOME\keelcode\install.ps1"` instead of `bash ~/keelcode/install.sh`.
 
 **1. Download KeelCode (once):**
 ```
@@ -49,7 +66,7 @@ Run the keelcode-discover skill, then the keelcode-verify skill.
 Then just ask for what you want in normal words, as below.
 
 💡 Small or free AI model? Add `--tier small` at the end of step 2.
-🔄 Update later: `git -C ~/keelcode pull`, then repeat step 2. Your notes and lessons are kept.
+🔄 Update later: `git -C ~/keelcode pull`, then repeat step 2. Your notes and lessons are kept. `keelcode status` tells you when a new version is out.
 
 ---
 
@@ -72,6 +89,8 @@ AI:   I understand: saving with an empty title crashes the app. I'll find the ca
 | `quick:` | A small change, like text or colours |
 | `full:` | A big or important change |
 | *"it's slow, make it faster"* | ⚡ Speeds up and cleans up the code, with before → after numbers |
+| *"is my app safe?"* | 🔒 Security check: leaked keys, risky packages and code, fixed with tests |
+| *"add a column to users"* | 🗄️ Safe database changes that never lose data |
 | `learning mode on` | 🎓 Students: Claude explains what it did and why after each task |
 
 **Tips:**

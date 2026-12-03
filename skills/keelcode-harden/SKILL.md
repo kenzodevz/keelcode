@@ -11,7 +11,7 @@ description: Check and improve a change for security, performance, accessibility
 2. For each lens, open its list in `references/checklists.md`. Answer each question for the changed code.
 3. Found a problem in this change? Write a test that shows it first, then fix it (`keelcode-tdd`).
 4. Found an old problem outside this change? Write it under Follow-ups with a severity.
-5. Speed claims need numbers: measure before and after, and paste the command. A deeper speed or clean-up pass is `keelcode-optimize`.
+5. Speed claims need numbers: measure before and after, and paste the command. A deeper speed or clean-up pass is `keelcode-optimize`; a full security check is `keelcode-security`; schema and migration risks are `keelcode-database`.
 
 Severity: Critical (blocks the change), High (fix now), Medium (fix if in scope), Low (follow-up).
 Done when: every applied lens has its questions answered and every Critical and High is fixed.

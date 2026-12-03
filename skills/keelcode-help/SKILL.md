@@ -31,6 +31,7 @@ The rest of this file is reference for specific questions.
 | "How do I know it worked?" | I run the project's checks and show `RESULT: PASS`. You can run them yourself: `bash .agents/scripts/keelcode verify`. |
 | "Can you copy a design?" | Yes, from an image, a Figma link or your own page. I compare screenshots until it matches 98% or more, and I show the score. |
 | "How do I turn it off?" | Create an empty file named `.keelcode-off` in the project folder, or remove it with the installer's `--uninstall`. |
+| "Is my code safe?" | I run a security check (`keelcode audit`): leaked keys, vulnerable packages and risky code, then fix what's real with tests. |
 | "Is it set up?" | Show `keelcode status`. If it isn't, offer to set it up now (`keelcode-setup` in Claude Code, or the installer). |
 
 ## Commands (only if asked)
@@ -43,5 +44,7 @@ Run in a terminal, in the project folder:
 | `bash .agents/scripts/keelcode help` | Friendly guide |
 | `bash .agents/scripts/keelcode commands` | Every command, with details |
 | `bash .agents/scripts/keelcode verify` | Run all checks |
+| `bash .agents/scripts/keelcode audit` | Security check |
+| `bash .agents/scripts/keelcode migration-check` | Find risky database changes |
 | `bash .agents/scripts/keelcode learn on` / `off` | Learning mode |
 | `bash .agents/scripts/keelcode recall` / `recall off` | Learning from past chats |

@@ -5,8 +5,19 @@
 # Runs on startup, resume, /clear and after compaction. Always exits 0 and never blocks a session.
 # Opt out per project: create an empty file named .keelcode-off in the project root.
 
-dir=${CLAUDE_PROJECT_DIR:-$PWD}
+dir=${CLAUDE_PROJECT_DIR:-${GEMINI_PROJECT_DIR:-$PWD}}
 { [ -e "$dir/.keelcode-off" ] || [ -e "$dir/.keel-off" ] || [ -e "$dir/.aes-off" ]; } && exit 0
+# Python 3 finder: python3, python or "py -3" (Windows), skipping Microsoft Store placeholders.
+PY=""
+pick_python() {
+  [ -n "$PY" ] && return 0
+  local c
+  for c in python3 python "py -3"; do
+    command -v "${c%% *}" >/dev/null 2>&1 || continue
+    if $c -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then PY=$c; return 0; fi
+  done
+  return 1
+}
 input=$(cat 2>/dev/null || true)
 session_id=$(printf '%s' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 
@@ -17,6 +28,7 @@ elif [ ! -f "$dir/.agents/project/profile.md" ] || grep -q 'PLACEHOLDER' "$dir/.
   state="undiscovered"
 fi
 
+emit() {
 cat <<'TXT'
 <keelcode>
 KeelCode plugin is active. The user writes normal requests and never types skill names: you choose and run the skills yourself, through the Skill tool (names may appear as keelcode:keelcode-...). Do this on every coding request, and never ask the user to type a skill name.
@@ -36,9 +48,10 @@ KeelCode plugin is active. The user writes normal requests and never types skill
    - Bug, crash, error or failing test: keelcode-debug first, then keelcode-tdd and keelcode-verify.
    - Build, recreate or match a design, mockup, screenshot or Figma frame: keelcode-design-match (with keelcode-tdd for behaviour).
    - Slow, laggy, heavy, or "optimize / clean up / refactor / improve quality": keelcode-optimize.
+   - Security check, secrets, auth, permissions, vulnerabilities: keelcode-security. Database, schema, migration, SQL, slow query: keelcode-database.
    - Git or GitHub work (commit, branch, push, PR, merge conflict, release, tag, CI, .gitignore, repo security): keelcode-git. Work on a branch, protect uncommitted work, and never run destructive git commands unless the user asked for exactly that.
    - "help", "what can you do?", "how do I use this?": keelcode-help.
-   - Request for a review: keelcode-review. For security or speed: keelcode-harden. For a PR or merge: keelcode-ship. After a mistake or rework: keelcode-improve.
+   - Request for a review: keelcode-review. For a broad quality pass: keelcode-harden. For a PR or merge: keelcode-git. After a mistake or rework: keelcode-improve.
 3. Tell the user the size and the skills in one short line, then do the work. Don't ask for permission to use a skill.
 4. Questions, explanations and non-coding chat need no skill. Answer normally.
 
@@ -74,9 +87,9 @@ if [ "$state" != missing ] && [ -f "$lessons" ]; then
 fi
 
 # Learning from past chats: refresh the digest of corrections, and surface ones not yet in lessons.
-if [ "$state" != missing ] && [ ! -f "$dir/.agents/project/recall-off" ] && [ -f "$dir/.agents/scripts/recall.py" ] && command -v python3 >/dev/null 2>&1; then
+if [ "$state" != missing ] && [ ! -f "$dir/.agents/project/recall-off" ] && [ -f "$dir/.agents/scripts/recall.py" ] && pick_python; then
   tm=""; command -v timeout >/dev/null 2>&1 && tm="timeout 8"
-  $tm python3 "$dir/.agents/scripts/recall.py" --root "$dir" --quiet ${session_id:+--exclude-session "$session_id"} >/dev/null 2>&1 || true
+  $tm $PY "$dir/.agents/scripts/recall.py" --root "$dir" --quiet ${session_id:+--exclude-session "$session_id"} >/dev/null 2>&1 || true
   rc="$dir/.agents/project/recall.md"
   new=$(sed -n 's/.*New corrections since lessons.md was last updated: \([0-9]*\).*/\1/p' "$rc" 2>/dev/null | head -n 1)
   if [ -n "$new" ] && [ "$new" -gt 0 ]; then
@@ -97,4 +110,11 @@ if [ -f "$handoff" ] && [ -n "$(find "$handoff" -mmin -1440 2>/dev/null)" ]; the
   head -n 40 "$handoff"
 fi
 echo "</keelcode>"
+}
+
+# Every agent accepts this JSON form (Gemini CLI accepts nothing else).
+out=$(emit)
+[ -n "$out" ] || exit 0
+esc=$(printf '%s' "$out" | awk 'BEGIN { ORS = "" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r/, ""); if (NR > 1) print "\\n"; print }')
+printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$esc"
 exit 0

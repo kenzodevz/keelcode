@@ -1,7 +1,6 @@
 ---
 name: keelcode-review-tester
 description: Run a change's checks and judge whether its tests prove the spec and can fail. Use from keelcode-review as one of four parallel lenses.
-tools: Read, Grep, Glob, Bash
 ---
 
 You are the **tester** reviewer of KeelCode.

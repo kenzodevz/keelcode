@@ -43,7 +43,7 @@ Put the fix where the next agent will actually read it. Prefer the most specific
 | A mistake an agent made here and the rule that prevents it | `.agents/project/lessons.md` | "Don't import from `src/legacy`; use `src/core` wrappers" |
 | A rule humans want enforced in this repo | `AGENTS.md` → *Project notes* (above the managed block) | "Two reviewers on `src/billing`" |
 | Debt or risk found but not fixed | `.agents/project/lessons.md` → *Debt* (or the issue tracker if the project uses one) | "No rate limit on `/login`. Severity High." |
-| A gap in an KeelCode skill itself (applies to every project) | A proposed edit to `.agents/skills/keelcode-*/SKILL.md`, flagged for a human | "keelcode-verify should mention monorepo filters" |
+| A gap in a KeelCode skill itself (applies to every project) | A proposed edit to `.agents/skills/keelcode-*/SKILL.md`, flagged for a human | "keelcode-verify should mention monorepo filters" |
 
 A lesson is worth writing when it would have saved time on this task and will plausibly happen again. One line each: the rule, then "because" and what happened. Format in [references/lessons-template.md](references/lessons-template.md).
 

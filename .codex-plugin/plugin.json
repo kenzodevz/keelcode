@@ -1,0 +1,12 @@
+{
+  "name": "keelcode",
+  "version": "2.6.0",
+  "description": "Keeps your AI on course: spec-first, test-first, verified work with safe Git, automatic skill routing, messy-prompt understanding and learning from past chats.",
+  "author": {
+    "name": "Mark Operiano",
+    "url": "https://github.com/kenzodevz"
+  },
+  "homepage": "https://github.com/kenzodevz/keelcode",
+  "license": "MIT",
+  "skills": "./skills/"
+}

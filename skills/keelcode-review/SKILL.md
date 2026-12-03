@@ -13,6 +13,7 @@ description: Review a change cold against its spec through four lenses (correctn
    - edge-cases-security: what input breaks it?
    - complexity: what can be removed?
    - tester: run `bash .agents/scripts/keelcode verify --base <base>`; can each test fail?
+   - Migrations or schema in the diff? Also run `keelcode migration-check --base <base>`.
 3. Write each finding as `[lens] file:line — problem — evidence`.
 4. Blocking = an AC not met, a real bug, a security risk, a failing check, or a test that cannot fail.
 5. For each blocking finding, reproduce it. Can't? Mark it non-blocking and "unverified".

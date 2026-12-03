@@ -10,6 +10,64 @@ A portable engineering standard for AI coding agents. Install it into any reposi
 
 It grew out of an audit of the "factory" skills (see [AUDIT.md](AUDIT.md)): their best parts — strict TDD, honest test rules, spikes, cold multi-lens review, isolated verification — are kept, mostly word for word. Their coupling to one agent, one kanban tool and one stack is removed, and the missing phases (discovery, SDD, planning, debugging, hardening, documentation, self-improvement) are added.
 
+## See it work
+
+Real output from a small project with two classic mistakes: a live key in the code and SQL built from user input.
+
+**You:** *"we launch tomorrow, is my app safe?"* The AI routes to `keelcode-security` and runs the audit:
+
+```text
+$ bash .agents/scripts/keelcode audit
+Security audit for shop
+
+Secrets in tracked files:
+  ❌ src/pay.js:1  Stripe live key found (sk_live_51Hx… (hidden)): remove it, rotate it, and load it from an environment variable or secret manager
+  → Remove them, then rotate every one (replace the key at its provider): they stay in git history.
+
+Dependencies:
+  ·  no lock file found (nothing to check)
+
+Code to review (common risky patterns; check each one, many are fine in context):
+  🔎 src/orders.js:2  SQL built from a string (injection risk); use parameters
+  ⚠️  .gitignore doesn't cover .env
+
+RESULT: FAIL (1 problem(s), 2 to review)
+```
+
+**You:** *"rename users.name to full_name"*. `keelcode-database` writes the migration, and the check catches the risky shortcut:
+
+```text
+$ bash .agents/scripts/keelcode migration-check
+Migration check
+  ❌ migrations/002.sql:1  RENAME COLUMN: rename breaks code that still uses the old name
+
+  → Make it safe with expand/contract (add new, copy, switch, remove old later), batched backfills and a tested rollback.
+RESULT: FAIL (1 destructive, 0 to review)
+```
+
+**The AI tries `git reset --hard`.** The guard stops it before it runs. Claude Code asks you; Codex and Gemini block it:
+
+```text
+KeelCode: git reset --hard permanently discards uncommitted changes.
+Safer: git stash, or git switch -c backup first. Run it only if the user confirms.
+```
+
+**You:** *"help"* or `keelcode status`:
+
+```text
+KeelCode status for shop
+
+  ✅ Set up: yes
+  ⚠️  Project profile: not yet
+  ⚠️  Checks: not configured
+  ·  Last check: never
+  ·  Lessons: 0 saved
+  ·  Learning mode: OFF
+  🧠 Learning from past chats: ON
+
+Next step: ask your AI to run keelcode-discover (it learns your project)
+```
+
 ## How it works
 
 ```
@@ -48,10 +106,11 @@ Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so e
 | `keelcode-harden` | Security, privacy, performance, scalability, reliability, a11y, responsiveness | new |
 | `keelcode-review` | Cold review: 4 lenses in parallel, lead verifies, max 3 rounds | `review.md` (generalised) |
 | `keelcode-document` | Specs, ADRs, architecture, README, changelog | new |
-| `keelcode-git` | Professional Git and GitHub: branches, commit conventions, sync, PRs and reviews, merge conflicts, releases, CI/CD, repository security, without ever losing work | new |
-| `keelcode-ship` | Open PR / merge / conflicts with approval gates | `ready.md` + `merging.md` (merged) |
+| `keelcode-git` | Professional Git and GitHub: branches, commit conventions, sync, opening and merging PRs with approval gates, reviews, merge conflicts, releases, CI/CD, repository security, without ever losing work | `ready.md` + `merging.md`, extended |
 | `keelcode-improve` | Lessons, recipe repair, debt log, skill improvements | new |
 | `keelcode-design-match` | Rebuild a design from an image, a Figma frame or your own page; screenshot, pixel-compare and fix until the match is 98% or more | new |
+| `keelcode-security` | Security check: leaked secrets, vulnerable dependencies, injection, auth and access control (OWASP Top 10 in plain words), each real finding proved with a test. `keelcode audit` does the scanning | new |
+| `keelcode-database` | Safe schema changes, migrations, batched backfills, indexes and slow-query fixes; destructive database commands are guarded | new |
 | `keelcode-optimize` | Faster, smoother, cleaner code: measure, fix the biggest cost, tidy for maintainability, prove it with before → after numbers | new |
 | `keelcode-lean` | Token habits: targeted reading, capped output, concise replies, handoff notes, delegated searches | new |
 
@@ -76,11 +135,35 @@ That one-step command needs Claude Code 2.1.275 or later. On older versions, use
 
 Publishing your own fork? Replace `kenzodevz` with your GitHub user name in `.claude-plugin/plugin.json` and the commands above. Check the plugin with `claude plugin validate .`.
 
+## Install as a Codex plugin or Gemini CLI extension
+
+The same repository is also a Codex plugin and a Gemini CLI extension, with the same skills and the same startup and safety hooks, so these agents route automatically too.
+
+```bash
+# OpenAI Codex
+codex plugin marketplace add kenzodevz/keelcode
+codex plugin add keelcode@keelcode
+# then, in Codex, run /hooks once and trust the KeelCode hooks
+
+# Gemini CLI
+gemini extensions install https://github.com/kenzodevz/keelcode --auto-update
+```
+
+| | Claude Code | Codex | Gemini CLI |
+| --- | --- | --- | --- |
+| Manifest | `.claude-plugin/plugin.json` | `.codex-plugin/plugin.json` | `gemini-extension.json` |
+| Startup routing | `SessionStart` hook | `SessionStart` hook | `SessionStart` hook |
+| Risky command guard | `PreToolUse` → asks you | `PreToolUse` → blocks and explains | `BeforeTool` → blocks and explains |
+
+Codex and Gemini can't pause to ask inside a hook, so the guard blocks the command and tells the agent to ask you; you can still run it yourself. All three share `hooks/hooks.json`.
+
 ## Install into a project (any agent)
 
 **New to the terminal? Follow the beginner guide: [INSTALL.md](INSTALL.md).**
 
-Requirements: `bash` and standard Unix tools. `python3` is used only to merge an existing `.gemini/settings.json`. On Windows, run from Git Bash or WSL (symlinks fall back to copies automatically).
+Requirements: `bash` and standard Unix tools; `python3` (or `python`/`py`) for a few helpers.
+
+**Windows:** install [Git for Windows](https://git-scm.com/download/win), which brings Git Bash. Run the commands below in Git Bash, or from PowerShell with `powershell -ExecutionPolicy Bypass -File "$HOME\keelcode\install.ps1" --target . --hooks` (it finds Git Bash for you). Scripts keep Unix line endings through `.gitattributes`, and the Microsoft Store `python3` stub is skipped. CI runs the full test suite on Windows, macOS and Linux.
 
 ```bash
 git clone https://github.com/kenzodevz/keelcode ~/keelcode   # once
@@ -123,13 +206,16 @@ Commit the result. The team and every agent now share it.
 
 ## Guards: rules agents can't talk their way around
 
-Instructions can be ignored; scripts can't. Three checks back up the most important rules:
+Instructions can be ignored; scripts can't. These checks back up the most important rules:
 
 | Guard | Fails when | Runs in |
 | --- | --- | --- |
 | `.agents/scripts/guard-tests.sh` | A change adds `.only`, `skip`, `xit`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `@Disabled`, raised test timeouts, retries or flaky markers to a test file (JS/TS, Python, Go, Rust, Ruby, Java/Kotlin, C#, PHP, Swift). Deleted test files are flagged as warnings for the reviewer. | pre-commit hook (`--hooks`), CI on PRs, `keelcode-verify`, `keelcode-review` |
 | `.agents/scripts/check-evidence.sh` | An acceptance criterion of an `Implemented` spec has no test that names it as `<spec-id>:AC-n` (rows marked `(manual)` are exempt) | CI, `keelcode-verify`, `keelcode-review` |
 | `.agents/recipes/checks.sh` | Any rung of the project's own check ladder fails. Agents and CI run the *same* script. | CI, `keelcode-verify` |
+| `.agents/scripts/git-safety.sh` | A commit or PR adds secrets, `.env` or key files, conflict markers or files over 10 MB. `--all` scans every tracked file. | pre-commit hook, CI on PRs, `keelcode audit` |
+| `hooks/git-guard.sh` | The agent tries a command that destroys work or data: force-push, `reset --hard`, `clean -f`, `branch -D`, `--no-verify`, history rewrites, or database resets, drops, truncates and unbounded deletes | Claude Code, Codex and Gemini CLI plugins, before every shell command |
+| `keelcode migration-check` | A migration drops, truncates, renames, changes a type, adds `NOT NULL` or deletes without `WHERE` | `keelcode-database`, `keelcode-review` |
 
 A deliberate exception is written on the line itself — `it.skip('flaky upstream', …) // keelcode-allow: tracked in #88` — so it shows up in review instead of hiding. `checks.sh` starts as a placeholder that only warns; the first `keelcode-verify` run fills it in for your stack.
 
@@ -273,7 +359,9 @@ bash .agents/scripts/keelcode run -- npm test         # short output; full log k
 bash .agents/scripts/keelcode handoff                 # the task's 40-line memory for the next session
 bash .agents/scripts/keelcode repo-check              # git hygiene: branch, .gitignore, tracked secrets, big files, commit style
 bash .agents/scripts/keelcode recall                  # learn from past chats
-bash .agents/scripts/keelcode bench --name search -- node scripts/search.js   # time it; run again after a change → before/after → .agents/project/recall.md
+bash .agents/scripts/keelcode bench --name search -- node scripts/search.js   # time it; run again after a change → before/after
+bash .agents/scripts/keelcode audit                   # security: secrets in tracked files, vulnerable dependencies, risky code
+bash .agents/scripts/keelcode migration-check         # destructive database migrations (drop, truncate, rename, type change…)
 bash .agents/scripts/keelcode shot http://localhost:5173 build.png --width 1440
 bash .agents/scripts/keelcode design-diff design.png build.png   # Match: 98.7% … RESULT: PASS
 ```

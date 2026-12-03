@@ -12,7 +12,7 @@ Audited 14 uploaded files on 2026-12-01 before any redesign.
 | `factory-test-env/SKILL.md` (×2, byte-identical) | Isolated test environment + per-project recipe | **Keep core, de-platform** → `keelcode-verify` |
 | `building.md` | Kanban-column orchestrator: triage → spike → plan → build → check | **Extract the method** → `keelcode-workflow`, `keelcode-plan` |
 | `review.md` | Cold multi-lens review, lead verifies, max rounds | **Extract the method** → `keelcode-review` |
-| `ready.md`, `merging.md` | Open PR / merge queue handling | **Merge into one** → `keelcode-ship` |
+| `ready.md`, `merging.md` | Open PR / merge queue handling | **Merge into one** → `keelcode-ship`, later folded into `keelcode-git` (v2.6) |
 | `LICENSE` (×2, byte-identical) | Licence for the original TDD text | Not needed after the v2.3 rewrite |
 
 Five of the fourteen files were exact duplicates (verified with `cmp`). Nothing was lost by keeping one copy.
@@ -67,7 +67,7 @@ These are the parts that make the original system good. All of them survive in t
 3. **Contradiction in `factory-tdd`**: the "Bug Fix" example verifies RED with `npm test`, while the RED section says a fixed `npm test` glob may ignore the file and to run just that file. Example corrected.
 4. **Dangling references**: `triage`'s "Steps"/"Why", "the plan's Done-when checks", `<factory-folder>`, "the base branch you were given" — formats never defined. All now defined in `keelcode-specify` / `keelcode-plan`.
 5. **`review.md` round counting is off-by-one-prone** ("Below 2 … 2 or more: this is the third failed round"). Restated as "maximum 3 review rounds".
-6. **`ready.md` and `merging.md` overlap** (both can open PRs) with subtly different rules. Merged into one `keelcode-ship` with explicit approval gates.
+6. **`ready.md` and `merging.md` overlap** (both can open PRs) with subtly different rules. Merged into one shipping skill with explicit approval gates, now the *Shipping jobs* section of `keelcode-git`.
 7. **Secrets rule says "Never read `.env` files"** but projects without a secret manager have nothing else. Kept the strict default and added a fallback: use `.env.example` names, ask the human to supply values, never print or commit them.
 8. **Skill descriptions** lacked trigger words some agents use for implicit matching (Codex/Gemini front-load the description). Rewritten to start with the use case.
 

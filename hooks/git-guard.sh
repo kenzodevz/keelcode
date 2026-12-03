@@ -1,32 +1,45 @@
 #!/usr/bin/env bash
-# KeelCode: PreToolUse guard for Claude Code's Bash tool.
-# Commands that can destroy work (force-push, hard reset, clean, discarding all changes, deleting
-# branches, skipping hooks, rewriting history) are not run silently: Claude Code asks the user to
-# confirm, with the risk and a safer alternative. Everything else passes untouched.
+# KeelCode: guard against destructive commands, for every agent that supports tool hooks.
+#   Claude Code (PreToolUse, Bash)            -> asks the user to confirm
+#   Codex (PreToolUse, Bash; no "ask" yet)    -> blocks, and tells the agent to ask the user
+#   Gemini CLI (BeforeTool, run_shell_command) -> blocks, and tells the agent to ask the user
+# Destructive = force-push, hard reset, clean, discarding all changes, deleting branches or tags,
+# skipping hooks, rewriting history, deleting .git. Everything else passes untouched.
 # Never fails a session: unreadable input, or any error, means "no opinion" (exit 0, no output).
 
 input=$(cat 2>/dev/null || true)
 [ -n "$input" ] || exit 0
 
-cmd=""
-if command -v python3 >/dev/null 2>&1; then
-  cmd=$(printf '%s' "$input" | python3 -I -c '
+parse='
 import json, sys
 try:
     d = json.load(sys.stdin)
 except Exception:
     sys.exit(0)
-if not isinstance(d, dict) or d.get("tool_name") != "Bash":
+if not isinstance(d, dict) or d.get("tool_name") not in ("Bash", "run_shell_command"):
     sys.exit(0)
 c = (d.get("tool_input") or {}).get("command", "")
+agent = "gemini" if d.get("hook_event_name") == "BeforeTool" or d.get("tool_name") == "run_shell_command" else ("codex" if "turn_id" in d else "claude")
+print(agent)
 print(c if isinstance(c, str) else "")
-' 2>/dev/null)
+'
+parsed="" got=0
+for py in python3 python "py -3"; do
+  command -v "${py%% *}" >/dev/null 2>&1 || continue
+  if parsed=$(printf '%s' "$input" | $py -I -c "$parse" 2>/dev/null); then got=1; break; fi
+done
+if [ "$got" = 1 ]; then
+  agent=$(printf '%s\n' "$parsed" | head -n 1)
+  cmd=$(printf '%s\n' "$parsed" | tail -n +2)
 else
   case "$input" in
-    *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*)
-      cmd=$(printf '%s' "$input" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\(.*\)".*/\1/p') ;;
+    *'"run_shell_command"'*|*'"BeforeTool"'*) agent=gemini ;;
+    *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*) agent=claude; case "$input" in *'"turn_id"'*) agent=codex ;; esac ;;
+    *) exit 0 ;;
   esac
+  cmd=$(printf '%s' "$input" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 fi
+[ -n "${PLUGIN_ROOT:-}" ] && [ "$agent" = claude ] && agent=codex
 [ -n "$cmd" ] || exit 0
 
 G='git( -C [^ ]+| -c [^ ]+)*'
@@ -71,7 +84,32 @@ chk "$G tag( .*)? (-d|--delete)( |\$)" \
 chk "(^|[;&| ])rm +-[a-zA-Z]*[rR][a-zA-Z]* +(.* )?(\\./)?\\.git/?( |\$)" \
     "This deletes the repository's entire history."
 
+# Destructive database commands. Migrations that only add things are fine.
+D="This can delete database data and can't be undone without a backup."
+chk "prisma +migrate +reset" "$D"
+chk "prisma +db +push.*(--force-reset|--accept-data-loss)" "$D"
+chk "(rails|rake) +db:(drop|reset|purge|schema:load)" "$D"
+chk "artisan +(migrate:fresh|migrate:reset|db:wipe)" "$D"
+chk "manage\.py +(flush|reset_db|sqlflush)" "$D"
+chk "(^|[;&| ])dropdb( |\$)" "$D"
+chk "supabase +db +reset" "$D"
+chk "(sequelize(-cli)?|typeorm|knex|drizzle-kit) +[^;&|]*(db:drop|schema:drop|migrate:rollback +.*--all|db:migrate:undo:all|drop)( |\$)" "$D"
+if [ -z "$reason" ] && printf '%s' "$cmd" | grep -Eiq -e "(^|[;&| /])(psql|mysql|mariadb|sqlite3|sqlcmd|duckdb|clickhouse(-client)?|cockroach|mongo|mongosh|redis-cli)( |\$)"; then
+  low=$(printf '%s' "$cmd" | tr '[:upper:]' '[:lower:]')
+  if printf '%s' "$low" | grep -Eq -e "drop +(table|database|schema|collection)|truncate( +table)? +[a-z_\"\`]|flushall|flushdb|dropdatabase\(|\.drop\(\)"; then reason="$D"
+  elif printf '%s' "$low" | grep -Eq -e "(delete +from|update +[a-z_.\"\`]+ +set) " && ! printf '%s' "$low" | grep -Eq -e " where "; then reason="$D It has no WHERE, so it touches every row."
+  fi
+fi
+
 [ -n "$reason" ] || exit 0
+reason=${reason//\\/\\\\}
 reason=${reason//\"/\'}
-printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"KeelCode: %s Run it only if the user confirms."}}\n' "$reason"
+case "$agent" in
+  claude)
+    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"KeelCode: %s Run it only if the user confirms."}}\n' "$reason" ;;
+  codex)
+    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"KeelCode blocked this: %s Ask the user first. If they really want it, they can run the command themselves."}}\n' "$reason" ;;
+  gemini)
+    printf '{"decision":"deny","reason":"KeelCode blocked this: %s Ask the user first. If they really want it, they can run the command themselves."}\n' "$reason" ;;
+esac
 exit 0

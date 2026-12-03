@@ -4,7 +4,7 @@
 # Safe to re-run: managed parts are replaced, your own content and project memory are never touched.
 set -euo pipefail
 
-VERSION="2.5.0"
+VERSION="2.6.0"
 SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TPL="$SRC/template"
 SKILLS_SRC="$SRC/skills"
@@ -38,9 +38,10 @@ Usage: install.sh [options]
       --copy           Copy skills into .claude/skills instead of symlinking
       --hooks          Install a git pre-commit hook that blocks focused/skipped/retried tests
       --ci             Create .github/workflows/keelcode-guards.yml (once; yours to edit afterwards)
-      --plugin         Project setup for the Claude Code plugin: skills and review agents come
-                       from the plugin, so only AGENTS.md, CLAUDE.md and .agents/ (scripts,
-                       project notes, checks) are written. Implies --agents claude.
+      --plugin         Project setup when KeelCode is installed as a plugin or extension (Claude
+                       Code, Codex, Gemini CLI): skills and agents come from the plugin, so only
+                       AGENTS.md, the agent's adapter and .agents/ (scripts, notes, checks) are
+                       written. Defaults to --agents claude; pass --agents codex or gemini.
       --tier T         standard (default) or small: a compact, strictly step-by-step AGENTS.md
                        for smaller or local models. Re-run with the other tier to switch.
       --dry-run        Print what would change; write nothing
@@ -52,6 +53,18 @@ EOF
 say()  { printf '  %s\n' "$*"; }
 warn() { printf '  ! %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+# Python 3 finder: python3, python or "py -3" (Windows), skipping Microsoft Store placeholders.
+PY=""
+pick_python() {
+  [ -n "$PY" ] && return 0
+  local c
+  for c in python3 python "py -3"; do
+    command -v "${c%% *}" >/dev/null 2>&1 || continue
+    if $c -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then PY=$c; return 0; fi
+  done
+  return 1
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -89,8 +102,13 @@ detect_agents() {
   echo "$list"
 }
 
-if [ "$PLUGIN" = 1 ]; then
+if [ "$PLUGIN" = 1 ] && [ -z "$AGENTS" ]; then
   SELECTED="claude"
+elif [ "$PLUGIN" = 1 ]; then
+  SELECTED=$(echo "$AGENTS" | tr ',' ' ')
+  for a in $SELECTED; do
+    case " $ALL_AGENTS " in *" $a "*) ;; *) die "unknown agent: $a (valid: $ALL_AGENTS)" ;; esac
+  done
 elif [ -z "$AGENTS" ]; then
   SELECTED=$(detect_agents)
 elif [ "$AGENTS" = "all" ]; then
@@ -178,6 +196,8 @@ remove_legacy() {
     done
   done
   for f in "$TARGET"/.claude/agents/ae-review-*.md "$TARGET"/.claude/agents/keel-review-*.md; do remove "$f"; done
+  # Skills that were merged into others
+  for old in keelcode-ship; do remove "$TARGET/.agents/skills/$old"; remove "$TARGET/.claude/skills/$old"; done
   remove "$TARGET/.agents/scripts/ae"
   remove "$TARGET/.agents/scripts/keel"
   for old in agentic-engineering keel; do
@@ -207,6 +227,7 @@ if [ "$UNINSTALL" = 1 ]; then
   if [ -f "$wf" ] && cmp -s "$wf" "$ADP/github/keelcode-guards.yml"; then remove "$wf"
   elif [ -f "$wf" ]; then say "kept   .github/workflows/keelcode-guards.yml (you edited it; delete it yourself if unwanted)"; fi
   remove "$TARGET/.agents/README.md"
+  remove "$TARGET/.agents/.keelcode-version"
   for f in "$TARGET"/.claude/agents/keelcode-review-*.md; do remove "$f"; done
   remove "$TARGET/.cursor/rules/keelcode.mdc"
   remove "$TARGET/.windsurf/rules/keelcode.md"
@@ -239,6 +260,7 @@ for s in keelcode design-diff.py recall.py validate-skills.sh guard-tests.sh git
   [ "$DRY" = 1 ] || chmod +x "$TARGET/.agents/scripts/$s"
 done
 write_file "$TPL/.agents/README.md" "$TARGET/.agents/README.md"
+[ "$DRY" = 1 ] || printf '%s\n' "$VERSION" > "$TARGET/.agents/.keelcode-version"
 
 # Project memory: seeded once, never overwritten
 seed_file "$TPL/.agents/project/profile.md" "$TARGET/.agents/project/profile.md"
@@ -246,6 +268,13 @@ seed_file "$TPL/.agents/project/lessons.md" "$TARGET/.agents/project/lessons.md"
 seed_file "$TPL/.agents/recipes/README.md" "$TARGET/.agents/recipes/README.md"
 seed_file "$TPL/.agents/recipes/checks.sh" "$TARGET/.agents/recipes/checks.sh"
 [ "$DRY" = 1 ] || chmod +x "$TARGET/.agents/recipes/checks.sh"
+
+# Scripts must keep Unix line endings in every clone, Windows included
+ga="$TARGET/.gitattributes"
+if ! { [ -f "$ga" ] && grep -qxF ".agents/** text eol=lf" "$ga"; }; then
+  say "update .gitattributes (.agents/** keeps LF line endings)"
+  [ "$DRY" = 1 ] || { { [ -s "$ga" ] && [ -n "$(tail -c1 "$ga")" ] && echo; echo ".agents/** text eol=lf"; } >> "$ga"; }
+fi
 
 # Past-chat digests quote the user: keep them out of git
 gi="$TARGET/.gitignore"
@@ -288,10 +317,10 @@ if has gemini; then
     write_file "$ADP/gemini/settings.json" "$gs"
   elif grep -q '"AGENTS.md"' "$gs"; then
     say "keep   .gemini/settings.json (already loads AGENTS.md)"
-  elif command -v python3 >/dev/null 2>&1; then
+  elif pick_python; then
     say "update .gemini/settings.json (add AGENTS.md to context.fileName)"
     if [ "$DRY" = 0 ]; then
-      python3 -I - "$gs" <<'PY' || warn "could not parse .gemini/settings.json; add \"AGENTS.md\" to context.fileName by hand"
+      $PY -I - "$gs" <<'PY' || warn "could not parse .gemini/settings.json; add \"AGENTS.md\" to context.fileName by hand"
 import json, sys
 p = sys.argv[1]
 with open(p, encoding="utf-8") as f:
@@ -310,7 +339,7 @@ with open(p, "w", encoding="utf-8") as f:
 PY
     fi
   else
-    warn "python3 not found: add \"AGENTS.md\" to context.fileName in .gemini/settings.json by hand"
+    warn "Python 3 not found: add \"AGENTS.md\" to context.fileName in .gemini/settings.json by hand"
   fi
 fi
 

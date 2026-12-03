@@ -4,6 +4,7 @@
 #   git-safety.sh                 check staged changes (pre-commit hook)
 #   git-safety.sh --base <ref>    check <ref>...HEAD (CI on a pull request)
 #   git-safety.sh --worktree      check every uncommitted change, staged or not
+#   git-safety.sh --all           check every tracked file as it is now (full-repository audit)
 #
 # Blocks: merge-conflict markers, secrets (cloud keys, tokens, private keys), .env files and
 # key files, and files larger than KEELCODE_MAX_FILE_MB (default 10). Found secrets are never
@@ -18,7 +19,8 @@ while [ $# -gt 0 ]; do
     --base) base=${2:-}; [ -n "$base" ] || { echo "git-safety: --base needs a ref" >&2; exit 2; }; mode=base; shift 2 ;;
     --staged) mode=staged; shift ;;
     --worktree) mode=worktree; shift ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --all) mode=all; shift ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "git-safety: unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -52,6 +54,42 @@ SECRETS=(
   'glpat-[A-Za-z0-9_-]{20,}|GitLab token'
   'npm_[A-Za-z0-9]{36}|npm token'
 )
+
+if [ "$mode" = all ]; then
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    name=${path##*/}
+    case "$name" in
+      .env.example|.env.sample|.env.template|.env.dist) ;;
+      .env|.env.*) block "$path" ".env file is tracked: git rm --cached it, add it to .gitignore, and rotate what it held" ;;
+      *.pem|*.p12|*.pfx|*.key|id_rsa|id_dsa|id_ecdsa|id_ed25519) block "$path" "key or certificate file is tracked: remove it from git and rotate it" ;;
+    esac
+  done < <(git ls-files)
+  if git rev-parse --verify -q HEAD >/dev/null; then
+    while IFS= read -r line; do
+      [ -n "$line" ] && block "${line%% *}" "file is ${line#* } MB (limit ${max_mb} MB): use Git LFS or keep it out of the repository"
+    done < <(git ls-tree -r -l HEAD | awk -v m=$((max_mb * 1024 * 1024)) '$4 != "-" && $4 > m { print $5 " " int($4/1048576) }')
+  fi
+  while IFS= read -r hit; do
+    [ -n "$hit" ] || continue
+    case "$hit" in *"keelcode-allow:"*) continue ;; esac
+    block "$(printf '%s' "$hit" | cut -d: -f1,2)" "merge-conflict marker left in the file"
+  done < <(git grep -n -I -E -e '^(<<<<<<<|>>>>>>>)( |$)' 2>/dev/null || true)
+  for entry in "${SECRETS[@]}"; do
+    pat=${entry%|*}; what=${entry##*|}
+    while IFS= read -r hit; do
+      [ -n "$hit" ] || continue
+      case "$hit" in *"keelcode-allow:"*) continue ;; esac
+      loc=$(printf '%s' "$hit" | cut -d: -f1,2)
+      block "$loc" "$what found ($(mask "$(printf '%s' "$hit" | cut -d: -f3- | grep -Eo -e "$pat" | head -n1)")): remove it, rotate it, and load it from an environment variable or secret manager"
+    done < <(git grep -n -I -E -e "$pat" 2>/dev/null || true)
+  done
+  if [ "$blocked" = 1 ]; then
+    printf '\nKeelCode git safety: the repository contains things that must not be in git.\nRemove them, and rotate every secret: it stays in the history even after deletion.\n'
+    exit 1
+  fi
+  exit 0
+fi
 
 # Files that should never be committed, whatever they contain
 while IFS= read -r path; do

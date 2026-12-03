@@ -25,6 +25,10 @@
 #                                          as the baseline and later runs show before -> now and the % change
 #   keelcode repo-check                    Git hygiene: branch, uncommitted work, .gitignore, tracked secrets,
 #                                          big files, conflict markers, commit-message style
+#   keelcode audit                         Security audit: secrets and key files in tracked files, dependency
+#                                          vulnerabilities (with the ecosystem's audit tool), risky code patterns
+#   keelcode migration-check [--all|--base REF]  Flag destructive database migrations (drops, truncates, type changes,
+#                                          renames, NOT NULL, DELETE without WHERE) in changed or all migration files
 #   keelcode status                        Is this project set up? Learning mode, lessons, last check, next step
 #   keelcode help                          Friendly guide for new users (also: keelcode --help)
 #
@@ -36,7 +40,19 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 AGENTS_DIR="$ROOT/.agents"
 [ -d "$AGENTS_DIR" ] || AGENTS_DIR=$(cd "$HERE/.." && pwd)
 
-usage() { sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+# Python 3 finder: python3, python or "py -3" (Windows), skipping Microsoft Store placeholders.
+PY=""
+pick_python() {
+  [ -n "$PY" ] && return 0
+  local c
+  for c in python3 python "py -3"; do
+    command -v "${c%% *}" >/dev/null 2>&1 || continue
+    if $c -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then PY=$c; return 0; fi
+  done
+  return 1
+}
+
+usage() { sed -n '2,35p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 friendly_help() {
   cat <<'EOF'
@@ -70,8 +86,8 @@ EOF
 has() { [ -e "$ROOT/$1" ]; }
 
 json_field() { # json_field FILE python-expression-over-d  → prints lines
-  command -v python3 >/dev/null 2>&1 || return 0
-  python3 -I -c "import json,sys
+  pick_python || return 0
+  $PY -I -c "import json,sys
 try: d=json.load(open(sys.argv[1], encoding='utf-8'))
 except Exception: sys.exit(0)
 $2" "$1" 2>/dev/null
@@ -159,7 +175,7 @@ for k in known:
         npm)  if has package-lock.json; then echo "| install | npm ci |"; else echo "| install | npm install |"; fi ;;
       esac
       local s scripts
-      if command -v python3 >/dev/null 2>&1; then
+      if pick_python; then
         scripts=$(json_field package.json "print('\\n'.join(d.get('scripts',{}).keys()))")
       else
         scripts=$(grep -Eo '"[A-Za-z0-9:_-]+"[[:space:]]*:[[:space:]]*"' package.json | sed -E 's/^"([^"]+)".*/\1/')
@@ -413,7 +429,7 @@ shot() {
 
 design_diff() {
   local py="$HERE/design-diff.py"
-  if python3 -c "import PIL" >/dev/null 2>&1; then python3 "$py" "$@"
+  if pick_python && $PY -c "import PIL" >/dev/null 2>&1; then $PY "$py" "$@"
   elif command -v uv >/dev/null 2>&1; then uv run -q --with pillow python "$py" "$@"
   else echo "keelcode design-diff: needs Python with Pillow. Run: pip install pillow" >&2; return 2; fi
 }
@@ -444,9 +460,9 @@ recall() {
     on) rm -f "$off"; echo "Recall from past chats: on."; return 0 ;;
   esac
   if [ -f "$off" ]; then echo "Recall from past chats is off (turn on: keelcode recall on)."; return 0; fi
-  command -v python3 >/dev/null 2>&1 || { echo "keelcode recall: needs python3" >&2; return 2; }
+  pick_python || { echo "keelcode recall: needs Python 3 (python3, python or py)" >&2; return 2; }
   ensure_gitignored ".agents/project/recall.md"
-  python3 "$HERE/recall.py" --root "$ROOT" --out "$AGENTS_DIR/project/recall.md" "$@"
+  $PY "$HERE/recall.py" --root "$ROOT" --out "$AGENTS_DIR/project/recall.md" "$@"
 }
 
 # ---------------------------------------------------------------- handoff
@@ -483,7 +499,7 @@ now_ms() {
   t=$(date +%s%N 2>/dev/null)
   case "$t" in *[!0-9]*|"") ;; *) echo $((t / 1000000)); return ;; esac
   if command -v perl >/dev/null 2>&1; then perl -MTime::HiRes=time -e 'printf "%d\n", time*1000'; return; fi
-  if command -v python3 >/dev/null 2>&1; then python3 -c 'import time; print(int(time.time()*1000))'; return; fi
+  if pick_python; then $PY -c 'import time; print(int(time.time()*1000))'; return; fi
   echo $(( $(date +%s) * 1000 ))
 }
 
@@ -599,6 +615,167 @@ repo_check() {
   return 0
 }
 
+# ---------------------------------------------------------------- audit
+audit() {
+  cd "$ROOT" || exit 2
+  git rev-parse --git-dir >/dev/null 2>&1 || { echo "keelcode audit: not a git repository" >&2; exit 2; }
+  local errs=0 warns=0 out rc tool
+  au_err() { echo "  ❌ $*"; errs=$((errs + 1)); }
+  au_warn() { echo "  ⚠️  $*"; warns=$((warns + 1)); }
+  echo "Security audit for $(basename "$ROOT")"
+  echo
+  out=$(bash "$HERE/git-safety.sh" --all 2>&1); rc=$?
+  if [ "$rc" -eq 0 ]; then echo "Secrets in tracked files: none"
+  else
+    echo "Secrets in tracked files:"
+    printf '%s\n' "$out" | grep '^BLOCKED' | sed 's/^BLOCKED /  ❌ /'
+    errs=$((errs + $(printf '%s\n' "$out" | grep -c '^BLOCKED')))
+    echo "  → Remove them, then rotate every one (replace the key at its provider): they stay in git history."
+  fi
+  echo
+  echo "Dependencies:"
+  run_audit() { # run_audit LABEL CMD...
+    local label=$1; shift
+    if command -v timeout >/dev/null 2>&1; then set -- timeout 120 "$@"; fi
+    if out=$("$@" 2>&1); then echo "  ✅ $label: no known vulnerabilities at the reported level"
+    else
+      if printf '%s' "$out" | grep -qiE 'ENOTFOUND|ECONNREFUSED|network|getaddrinfo|could not resolve|timed out'; then au_warn "$label: couldn't reach the advisory database (offline?)"
+      else au_err "$label reported vulnerabilities:"; printf '%s\n' "$out" | tail -n 12 | sed 's/^/       /'; fi
+    fi
+  }
+  local any=0
+  if [ -f package-lock.json ] && command -v npm >/dev/null 2>&1; then any=1; run_audit "npm audit" npm audit --omit=dev --audit-level=high; fi
+  if [ -f pnpm-lock.yaml ] && command -v pnpm >/dev/null 2>&1; then any=1; run_audit "pnpm audit" pnpm audit --prod --audit-level high; fi
+  if [ -f yarn.lock ]; then any=1; au_warn "yarn.lock: run 'yarn npm audit' (Yarn 2+) or 'yarn audit' (Yarn 1) yourself"; fi
+  if [ -f requirements.txt ] || [ -f pyproject.toml ] || [ -f Pipfile.lock ] || [ -f poetry.lock ] || [ -f uv.lock ]; then
+    any=1; if command -v pip-audit >/dev/null 2>&1; then run_audit "pip-audit" pip-audit -q; else au_warn "Python: not covered (install pip-audit)"; fi
+  fi
+  if [ -f Cargo.lock ]; then any=1; if command -v cargo-audit >/dev/null 2>&1; then run_audit "cargo audit" cargo audit -q; else au_warn "Rust: not covered (cargo install cargo-audit)"; fi; fi
+  if [ -f go.mod ]; then any=1; if command -v govulncheck >/dev/null 2>&1; then run_audit "govulncheck" govulncheck ./...; else au_warn "Go: not covered (go install golang.org/x/vuln/cmd/govulncheck@latest)"; fi; fi
+  if [ -f Gemfile.lock ]; then any=1; if command -v bundle-audit >/dev/null 2>&1; then run_audit "bundle-audit" bundle-audit check --update; else au_warn "Ruby: not covered (gem install bundler-audit)"; fi; fi
+  if [ -f composer.lock ] && command -v composer >/dev/null 2>&1; then any=1; run_audit "composer audit" composer audit --no-dev; fi
+  [ "$any" = 1 ] || echo "  ·  no lock file found (nothing to check)"
+  echo
+  echo "Code to review (common risky patterns; check each one, many are fine in context):"
+  local pats=(
+    '(^|[^A-Za-z0-9_.])eval[[:space:]]*\(|eval() runs text as code'
+    'new Function[[:space:]]*\(|new Function() runs text as code'
+    'innerHTML[[:space:]]*=|innerHTML assignment (XSS risk with user input)'
+    'dangerouslySetInnerHTML|dangerouslySetInnerHTML (XSS risk with user input)'
+    'shell[[:space:]]*=[[:space:]]*True|shell=True (command injection risk)'
+    'verify[[:space:]]*=[[:space:]]*False|verify=False (TLS certificate checks turned off)'
+    'rejectUnauthorized[[:space:]]*:[[:space:]]*false|rejectUnauthorized: false (TLS checks turned off)'
+    'pickle\.loads?\(|pickle.load (unsafe on untrusted data)'
+    'yaml\.load\((.*Loader=yaml\.(Full|Unsafe)Loader|[^,)]*\))|yaml.load without SafeLoader'
+    '(execute|query|raw)\((f["\x27]|`[^`]*\$\{)|SQL built from a string (injection risk); use parameters'
+    'Access-Control-Allow-Origin.*\*|CORS allows every origin'
+    '(DEBUG|debug)[[:space:]]*=[[:space:]]*(True|true)|debug mode on'
+    '(md5|sha1)\(|MD5/SHA-1 (fine for checksums, never for passwords)'
+  )
+  local entry pat what n=0 hit
+  for entry in "${pats[@]}"; do
+    pat=${entry%|*}; what=${entry##*|}
+    while IFS= read -r hit; do
+      [ -n "$hit" ] || continue
+      case "$hit" in *"keelcode-allow:"*) continue ;; esac
+      n=$((n + 1)); [ "$n" -le 30 ] && echo "  🔎 $(printf '%s' "$hit" | cut -d: -f1,2)  $what"
+    done < <(git grep -n -I -E -e "$pat" -- . ':(exclude)*.md' ':(exclude).agents/**' 2>/dev/null || true)
+  done
+  [ "$n" -gt 30 ] && echo "  …and $((n - 30)) more"
+  [ "$n" -eq 0 ] && echo "  ·  none found"
+  warns=$((warns + n))
+  if ! git check-ignore -q --no-index .env 2>/dev/null; then au_warn ".gitignore doesn't cover .env"; fi
+  echo
+  if [ "$errs" -gt 0 ]; then echo "RESULT: FAIL ($errs problem(s), $warns to review)"; return 1; fi
+  echo "RESULT: PASS ($warns to review)"
+  return 0
+}
+
+# ---------------------------------------------------------------- migration-check
+migration_check() {
+  cd "$ROOT" || exit 2
+  git rev-parse --git-dir >/dev/null 2>&1 || { echo "keelcode migration-check: not a git repository" >&2; exit 2; }
+  local files f errs=0 warns=0 hit n line what m entry pat
+  if [ "${1:-}" = "--all" ]; then files=$(git ls-files)
+  elif [ "${1:-}" = "--base" ] && [ -n "${2:-}" ]; then files=$(git diff --name-only --diff-filter=ACMR "$2"...HEAD; git diff --name-only --diff-filter=ACMR HEAD 2>/dev/null)
+  elif git rev-parse --verify -q HEAD >/dev/null; then files=$(git diff --name-only --diff-filter=ACMR HEAD; git ls-files --others --exclude-standard)
+  else files=$(git ls-files; git ls-files --others --exclude-standard); fi
+  files=$(printf '%s\n' "$files" | grep -Ei '(migrat|alembic/versions|/db/|^db/|prisma/|schema)|\.sql$' | grep -Ev '\.(md|txt|lock)$' | sort -u)
+  echo "Migration check"
+  [ -n "$files" ] || { echo "  ·  no migration files in scope"; echo "RESULT: PASS (0 to review)"; return 0; }
+  local bad=(
+    'drop[[:space:]]+(table|column|database|schema|index|constraint)|DROP deletes data or structure'
+    'truncate[[:space:]]|TRUNCATE deletes every row'
+    'alter[[:space:]]+column[^;]*[[:space:]]type[[:space:]]|modify[[:space:]]+column|change[[:space:]]+column|column type change (rewrites and locks the table)'
+    'rename[[:space:]]+(column|to)[[:space:]]|rename breaks code that still uses the old name'
+    'set[[:space:]]+not[[:space:]]+null|SET NOT NULL fails on existing nulls and locks the table'
+    '^[[:space:]]*delete[[:space:]]+from[[:space:]]+[^;]*;?[[:space:]]*$|DELETE'
+    'RemoveField|DeleteModel|AlterField|RenameField|RenameModel|Django RemoveField/DeleteModel/AlterField/Rename'
+    'remove_column|drop_table|rename_column|change_column[^_]|Rails remove/drop/rename/change column'
+    'dropColumn|dropTable|dropIfExists|renameColumn|Laravel/Knex drop or rename'
+    'op\.(drop_column|drop_table|alter_column)|Alembic drop/alter'
+  )
+  for f in $files; do
+    [ -f "$f" ] || continue
+    for entry in "${bad[@]}"; do
+      pat=${entry%|*}; what=${entry##*|}
+      while IFS= read -r hit; do
+        [ -n "$hit" ] || continue
+        case "$hit" in *"keelcode-allow:"*) continue ;; esac
+        n=${hit%%:*}; line=${hit#*:}
+        if [ "$what" = DELETE ]; then printf '%s' "$line" | grep -qi ' where ' && continue; what="DELETE without WHERE removes every row"; fi
+        m=$(printf '%s' "$line" | grep -Eoi -e "$pat" | head -n1 | sed 's/[[:space:]]*$//')
+        echo "  ❌ $f:$n  ${m:+$m: }$what"; errs=$((errs + 1))
+      done < <(grep -n -E -i -e "$pat" "$f" 2>/dev/null || true)
+    done
+    while IFS= read -r hit; do
+      [ -n "$hit" ] || continue
+      case "$hit" in *"keelcode-allow:"*) continue ;; esac
+      echo "  ⚠️  $f:${hit%%:*}  index built with a lock: use CREATE INDEX CONCURRENTLY (Postgres) on big tables"; warns=$((warns + 1))
+    done < <(grep -n -E -i -e 'create[[:space:]]+(unique[[:space:]]+)?index[[:space:]]' "$f" 2>/dev/null | grep -vi concurrently || true)
+  done
+  if [ "$errs" -gt 0 ]; then
+    echo
+    echo "  → Make it safe with expand/contract (add new, copy, switch, remove old later), batched backfills and a tested rollback."
+    echo "    If it really is intended: back up first, get the user's yes, and add '-- keelcode-allow: <reason>' to the line. See keelcode-database."
+    echo "RESULT: FAIL ($errs destructive, $warns to review)"; return 1
+  fi
+  echo "  ✅ nothing destructive"
+  echo "RESULT: PASS ($warns to review)"
+}
+
+# ---------------------------------------------------------------- update notice
+# Compares the installed version with the latest published one, at most once a day.
+# KEELCODE_NO_UPDATE_CHECK=1 turns it off; KEELCODE_UPDATE_URL points it elsewhere. Never fails.
+newer() { # newer A B: true when version A > version B
+  awk -v a="$1" -v b="$2" 'BEGIN { split(a, x, "."); split(b, y, "."); for (i = 1; i <= 3; i++) { if (x[i] + 0 > y[i] + 0) exit 0; if (x[i] + 0 < y[i] + 0) exit 1 } exit 1 }'
+}
+update_notice() {
+  [ -z "${KEELCODE_NO_UPDATE_CHECK:-}" ] || return 0
+  local mine latest="" url cache now line
+  mine=$(cat "$AGENTS_DIR/.keelcode-version" 2>/dev/null) || return 0
+  [ -n "$mine" ] || return 0
+  command -v curl >/dev/null 2>&1 || return 0
+  url=${KEELCODE_UPDATE_URL:-https://raw.githubusercontent.com/kenzodevz/keelcode/main/.claude-plugin/plugin.json}
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/keelcode/update-check"
+  now=$(date +%s)
+  if [ -f "$cache" ]; then
+    read -r line < "$cache" || true
+    set -- $line
+    if [ "${2:-}" = "$url" ] && [ $((now - ${1:-0})) -lt 86400 ]; then latest=${3:-}; fi
+  fi
+  if [ -z "$latest" ]; then
+    latest=$(curl -fsSL --max-time 3 "$url" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' | head -n1) || true
+    [ -n "$latest" ] || return 0
+    mkdir -p "${cache%/*}" 2>/dev/null && printf '%s %s %s\n' "$now" "$url" "$latest" > "$cache" 2>/dev/null || true
+  fi
+  if newer "$latest" "$mine"; then
+    echo "  ⬆️  Update available: $mine → $latest"
+    echo "      Claude Code plugin: /plugin marketplace update keelcode. Otherwise: git pull in your KeelCode folder, then run install.sh again."
+  fi
+  return 0
+}
+
 # ---------------------------------------------------------------- status
 status() {
   local p="$AGENTS_DIR/project" setup=no next="" n res when rest
@@ -628,6 +805,7 @@ status() {
   if [ -f "$p/recall-off" ]; then echo "  ·  Learning from past chats: OFF"; else echo "  🧠 Learning from past chats: ON"; fi
   if [ -f "$p/handoff.md" ]; then echo "  📝 Handoff note: yes (a task is in progress)"; fi
   if [ -f "$ROOT/.keelcode-off" ]; then echo "  ⏸  KeelCode is turned off here (.keelcode-off)"; fi
+  update_notice
   echo
   echo "Next step: ${next:-just ask your AI for what you want. Everything is ready.}"
   return 0
@@ -651,6 +829,8 @@ case "$cmd" in
   status) status "$@" ;;
   bench) bench "$@" ;;
   repo-check) repo_check "$@" ;;
+  audit) audit "$@" ;;
+  migration-check) migration_check "$@" ;;
   help|-h|--help) friendly_help ;;
   commands) usage ;;
   *) echo "keelcode: unknown command '$cmd'" >&2; usage >&2; exit 2 ;;

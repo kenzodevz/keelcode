@@ -1,6 +1,6 @@
 ---
 name: keelcode-setup
-description: Set up the current project for KeelCode plugin (AGENTS.md, CLAUDE.md, helper scripts, project notes, test guard). Use once per project, when the user asks to set up or install KeelCode, or when an keelcode- skill needs .agents/scripts but the project has no .agents folder.
+description: Set up the current project for the KeelCode plugin or extension in Claude Code, Codex or Gemini CLI (AGENTS.md, CLAUDE.md, helper scripts, project notes, test guard). Use once per project, when the user asks to set up or install KeelCode, or when a keelcode- skill needs .agents/scripts but the project has no .agents folder.
 ---
 
 # Setup (Claude Code plugin)
@@ -13,7 +13,8 @@ description: Set up the current project for KeelCode plugin (AGENTS.md, CLAUDE.m
    `bash "${CLAUDE_PLUGIN_ROOT}/install.sh" --target . --plugin --hooks`
    - The user uses a small or local model? Add `--tier small`.
    - The user wants GitHub checks? Add `--ci`.
-   - `${CLAUDE_PLUGIN_ROOT}` empty? The plugin root is two folders up from this skill's own folder (`<this skill folder>/../..`). Use that path instead.
+   - Codex: add `--agents codex`. Gemini CLI: add `--agents gemini`, and use `${extensionPath}` if `${CLAUDE_PLUGIN_ROOT}` is empty.
+   - Path still empty? The plugin root is two folders up from this skill's own folder (`<this skill folder>/../..`). Use that path instead.
 4. Read the output. It must end with `Done.`. Report any line that starts with `!`.
 5. Continue with the `keelcode-discover` skill, then `keelcode-verify`, so the project gets its profile and `checks.sh`.
 6. Tell the user to commit the new files: `git add -A && git commit -m "Add KeelCode"`.

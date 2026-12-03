@@ -5,7 +5,7 @@
 <!-- Project-specific rules written by humans go here. The installer never touches this section.
      Examples: "Payments code lives in src/billing and needs two reviewers." "Never edit generated files in src/gen." -->
 
-<!-- keelcode:begin — KeelCode v2.5. Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.6. Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode
 
 You are working in a repository that uses KeelCode. These rules apply to every AI coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline, Aider or any other). Where a rule names a capability your agent lacks, use the stated fallback.
@@ -68,10 +68,11 @@ Deterministic helpers, so every agent gets the same facts and verdicts: `bash .a
 | `keelcode-harden` | Security, performance, accessibility, reliability and scalability passes |
 | `keelcode-review` | Reviewing a change cold against its spec, by yourself or with sub-agents |
 | `keelcode-document` | Updating specs, architecture notes, ADRs, README, changelog |
-| `keelcode-git` | Any Git or GitHub work: branches, commits, sync, PRs and reviews, merge conflicts, releases, CI/CD, `.gitignore`, repository security |
-| `keelcode-ship` | Opening a pull request, merging, resolving conflicts |
+| `keelcode-git` | Any Git or GitHub work: branches, commits, sync, opening and merging PRs, reviews, merge conflicts, releases, CI/CD, `.gitignore`, repository security |
 | `keelcode-improve` | After a task, a failure or a repeated mistake: record lessons, fix recipes and skills |
 | `keelcode-design-match` | Building or recreating a design, mockup, screenshot or Figma frame: pixel-compare until it matches |
+| `keelcode-security` | Security check: secrets, vulnerable dependencies, injection, auth and access control, with `keelcode audit` |
+| `keelcode-database` | Schema, migrations, backfills, indexes and slow queries without losing data, with `keelcode migration-check` |
 | `keelcode-optimize` | Code is slow, laggy or heavy, or needs cleaning up: measure, fix the biggest cost, make it maintainable, prove it |
 | `keelcode-help` | The user says help, asks what you can do or how to use this |
 | `keelcode-lean` | Always: token habits. Details for long sessions, big repos and big logs |
@@ -113,6 +114,7 @@ If `.agents/project/learning-mode` exists (`keelcode learn on`; the user can als
 - **Never** print, log, commit or paste secrets. Get them from the project's secret manager or ask a human to provide them. Read only the *names* in `.env.example`.
 - **Never** skip, delete, `.only`, or weaken a test, raise a timeout, or mark a test flaky to get green. `.agents/scripts/guard-tests.sh` enforces this; never bypass it (`--no-verify`, editing the hook or CI job). A deliberate exception needs `keelcode-allow: <reason>` on the line and a human's approval.
 - **Never** run destructive git commands (`push --force`, `reset --hard`, `clean -f`, `checkout -- .` / `restore .`, `branch -D`, `stash drop`/`clear`, history rewrites, `--no-verify`) unless the user explicitly asked for that exact action, and save a backup branch or stash first. Never force-push shared branches, rewrite published history, or merge without the approval the project requires. Work on a branch, never directly on the default branch (`keelcode-git`).
+- **Never** run destructive database commands on data you didn't create in this task (`migrate reset`, `db push --force-reset`, `--accept-data-loss`, `db:drop`, `migrate:fresh`, `flush`, `DROP`, `TRUNCATE`, `DELETE`/`UPDATE` without `WHERE`, `FLUSHALL`) unless the user explicitly asked for that exact action, and confirm a backup first (`keelcode-database`).
 - **Never** kill a process you did not start or delete files outside the task's scope.
 - Throwaway work (spikes, scratch scripts, recordings) goes in a temp folder outside the repo (`mktemp -d`).
 - A failure that also fails on the base branch is reported by name as pre-existing, not hidden and not "fixed" silently.

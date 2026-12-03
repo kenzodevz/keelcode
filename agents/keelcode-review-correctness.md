@@ -1,7 +1,6 @@
 ---
 name: keelcode-review-correctness
 description: Review a change for correctness against its spec's acceptance criteria. Use from keelcode-review as one of four parallel lenses.
-tools: Read, Grep, Glob, Bash
 ---
 
 You are the **correctness** reviewer of KeelCode.

@@ -4,7 +4,7 @@
 
 <!-- Project-specific rules written by humans go here. The installer never touches this section. -->
 
-<!-- keelcode:begin — KeelCode v2.5 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
+<!-- keelcode:begin — KeelCode v2.6 (compact tier). Managed block: re-running the installer replaces it. Put local rules above. -->
 ## KeelCode (compact)
 
 Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
@@ -23,8 +23,8 @@ Follow these steps for EVERY task. Do one step at a time. Do not skip a step.
    - Standard: `keelcode-specify` → `keelcode-plan` → `keelcode-tdd` → `keelcode-verify` → `keelcode-review` → `keelcode-document`
    - High-risk: `keelcode-specify` → `keelcode-spike` (only if something is unproven) → `keelcode-plan` → `keelcode-tdd` → `keelcode-verify` → `keelcode-harden` → `keelcode-review` → `keelcode-document`
    - A failure you cannot explain: `keelcode-debug` first.
-   - Build or copy a design, mockup or Figma frame: `keelcode-design-match`.
-   - Slow, laggy, or "clean up / optimize": `keelcode-optimize`.
+   - Design or Figma: `keelcode-design-match`. Slow, laggy, or "clean up": `keelcode-optimize`.
+   - Security, secrets, login: `keelcode-security`. Database, migration, SQL: `keelcode-database`.
    - Commit, branch, PR, merge conflict, release, CI: `keelcode-git`.
    - "help" / "what can you do?": `keelcode-help`.
 4. **Test first.** Write the test. Run it. See it FAIL. Then write the code. Run the test again. Then run ALL tests.
@@ -52,7 +52,7 @@ If `.agents/project/learning-mode` exists, end each task with **Learn**: up to 6
 
 ### Never
 
-- Never touch production, real accounts, real payments or shared servers.
+- Never touch production, real accounts, real payments or shared servers. Never drop, reset, truncate or wipe a database without approval.
 - Never print, log or commit secrets. Read only the *names* in `.env.example`.
 - Never skip, `.only`, delete or loosen a test, add retries, or raise a timeout to get green.
 - Never use `--no-verify`, force-push, `reset --hard`, `clean -f` or `branch -D`, or merge, without a human's approval. Work on a branch, not main.

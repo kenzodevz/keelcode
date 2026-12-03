@@ -1,7 +1,6 @@
 ---
 name: keelcode-review-edge-cases-security
 description: Review a change for edge cases, error paths, security and privacy problems. Use from keelcode-review as one of four parallel lenses.
-tools: Read, Grep, Glob, Bash
 ---
 
 You are the **edge-cases-security** reviewer of KeelCode.

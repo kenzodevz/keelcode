@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scaffold for an KeelCode eval: a tiny Node "shop" project with a real bug
+# Scaffold for a KeelCode eval: a tiny Node "shop" project with a real bug
 # (cart.js treats a percentage discount as an amount), KeelCode set up in plugin mode, a real
 # profile, a configured checks.sh, and one git commit. Runs in the empty eval workspace.
 set -euo pipefail

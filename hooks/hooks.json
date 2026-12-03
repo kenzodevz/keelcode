@@ -2,12 +2,10 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-start.sh",
-            "timeout": 15
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}${extensionPath}/hooks/session-start.sh\""
           }
         ]
       }
@@ -18,8 +16,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/hooks/git-guard.sh",
-            "timeout": 5
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}${extensionPath}/hooks/git-guard.sh\""
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          {
+            "name": "keelcode-guard",
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}${extensionPath}/hooks/git-guard.sh\""
           }
         ]
       }

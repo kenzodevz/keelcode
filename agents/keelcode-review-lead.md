@@ -1,7 +1,6 @@
 ---
 name: keelcode-review-lead
 description: Verify every blocking finding from the four review lenses and return the review verdict. Use from keelcode-review after the lenses finish.
-tools: Read, Grep, Glob, Bash
 ---
 
 You are the **lead** reviewer of KeelCode.

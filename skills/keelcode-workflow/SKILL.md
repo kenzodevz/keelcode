@@ -17,6 +17,7 @@ description: Orchestrate a coding task end to end (discover, specify, plan, test
    - Failure you can't explain: `keelcode-debug` first.
    - Building from a design, mockup or Figma frame: add `keelcode-design-match`.
    - Slow, laggy, or "optimize / clean up / refactor": `keelcode-optimize` (with `keelcode-tdd` for any behaviour change).
+   - Security check, secrets, auth or vulnerabilities: `keelcode-security`. Schema, migration, SQL or a slow query: `keelcode-database`.
    - Git or GitHub work (commits, branches, PRs, conflicts, releases, CI): `keelcode-git`.
    - "help" or "what can you do?": `keelcode-help` only.
 4. Finish each skill's Quick card before starting the next. Standard or high-risk task: rewrite `.agents/project/handoff.md` (`keelcode handoff`) at each phase end. Follow `keelcode-lean` habits throughout.
@@ -71,7 +72,7 @@ Run in order. Skip only what the size allows.
 9. **Harden** (`keelcode-harden`) for high-risk tasks, and for standard tasks that touch input handling, auth, data access, hot paths or UI.
 10. **Review** (`keelcode-review`) for standard and high-risk tasks. *Changes needed* → fix (below). Maximum 3 review rounds; after the third failed round, stop and list each round's findings.
 11. **Document** (`keelcode-document`): spec status, docs, ADRs, changelog.
-12. **Ship** (`keelcode-ship`) only if the user or project asks for a PR or merge.
+12. **Ship** (`keelcode-git`, *Shipping jobs*) only if the user or project asks for a PR or merge.
 13. **Improve** (`keelcode-improve`): one retro line; record lessons if anything went wrong twice or surprised you.
 
 ## 2. Fix loop
