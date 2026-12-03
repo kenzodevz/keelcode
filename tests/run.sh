@@ -1338,10 +1338,10 @@ for i in range(n):
         s += 1
 PYX
 [ "$(ae_rc "$R" scale --start 2000 --budget 1500 -- python3 lin.py {n})" = 0 ] && ok || no "scale linear failed: $(tail -5 /tmp/keelcode-cli.log)"
-assert_grep /tmp/keelcode-cli.log "Growth: O(n)"
+grep -q -- "Growth: O(n)" /tmp/keelcode-cli.log && ok || { no "expected Growth: O(n)"; cat /tmp/keelcode-cli.log; }
 assert_grep /tmp/keelcode-cli.log "n=2000"
 [ "$(ae_rc "$R" scale --start 150 --budget 1500 -- python3 quad.py {n})" = 0 ] && ok || no "scale quadratic failed: $(tail -5 /tmp/keelcode-cli.log)"
-assert_grep /tmp/keelcode-cli.log "Growth: O(n²)"
+grep -q -- "Growth: O(n²)" /tmp/keelcode-cli.log && ok || { no "expected Growth: O(n²)"; cat /tmp/keelcode-cli.log; }
 assert_grep /tmp/keelcode-cli.log "slope"
 [ "$(ae_rc "$R" scale -- python3 lin.py)" = 2 ] && ok || no "scale without {n} should be a usage error"
 assert_grep /tmp/keelcode-cli.log "{n}"

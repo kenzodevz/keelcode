@@ -804,7 +804,9 @@ scale() {
   printf '%s' "$list" | awk -v base="$base" '
     { n[NR] = $1; w = $2 - base; if (w < 1) w = 1; t[NR] = w }
     END {
-      k = 0; for (i = 1; i <= NR; i++) if (t[i] >= 20) { k++; x[k] = log(n[i]); y[k] = log(t[i]) }
+      mx = 0; for (i = 1; i <= NR; i++) if (t[i] > mx) mx = t[i]
+      lim = mx / 64; if (lim < 20) lim = 20     # small timings are mostly noise: fit the larger ones
+      k = 0; for (i = 1; i <= NR; i++) if (t[i] >= lim) { k++; x[k] = log(n[i]); y[k] = log(t[i]) }
       if (k < 3) { k = 0; for (i = 1; i <= NR; i++) { k++; x[k] = log(n[i]); y[k] = log(t[i]) }; note = "  ⚠️  Too fast to measure well: try a bigger --start." }
       if (k < 2) { print "  ⚠️  Need at least 2 sizes."; exit 0 }
       sx = sy = sxx = sxy = 0
