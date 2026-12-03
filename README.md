@@ -10,6 +10,48 @@ A portable engineering standard for AI coding agents. Install it into any reposi
 
 It grew out of an audit of the "factory" skills (see [AUDIT.md](AUDIT.md)): their best parts — strict TDD, honest test rules, spikes, cold multi-lens review, isolated verification — are kept, mostly word for word. Their coupling to one agent, one kanban tool and one stack is removed, and the missing phases (discovery, SDD, planning, debugging, hardening, documentation, self-improvement) are added.
 
+## Quick start
+
+| Your AI | Set up once, then just chat |
+| --- | --- |
+| **Claude Code** | `/plugin install keelcode --marketplace kenzodevz/keelcode` |
+| **Codex** | `codex plugin marketplace add kenzodevz/keelcode` then `codex plugin add keelcode@keelcode` (then `/hooks` → trust) |
+| **Gemini CLI** | `gemini extensions install https://github.com/kenzodevz/keelcode --auto-update` |
+| **Cursor, Copilot, others** | `git clone https://github.com/kenzodevz/keelcode ~/keelcode`, then in your project `bash ~/keelcode/install.sh --target . --hooks` |
+
+Then ask for what you want in normal words. New to the terminal? Read the step-by-step **[INSTALL.md](INSTALL.md)**.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [See it work](#see-it-work)
+- [Overview](#overview)
+  - [How it works](#how-it-works)
+  - [The skills](#the-skills)
+- [Install](#install)
+  - [Claude Code plugin](#claude-code-plugin)
+  - [Codex plugin or Gemini CLI extension](#codex-plugin-or-gemini-cli-extension)
+  - [Into a project (any agent)](#into-a-project-any-agent)
+  - [What each adapter does](#what-each-adapter-does)
+- [Using KeelCode](#using-keelcode)
+  - [Everyday use and commands](#everyday-use-and-commands)
+  - [Examples](#examples)
+- [Features](#features)
+  - [Guards: rules agents can't talk their way around](#guards-rules-agents-cant-talk-their-way-around)
+  - [Version control that never loses work](#version-control-that-never-loses-work)
+  - [Faster, smoother, cleaner code](#faster-smoother-cleaner-code)
+  - [Security and databases](#security-and-databases)
+  - [Understands messy prompts](#understands-messy-prompts)
+  - [Saving tokens](#saving-tokens)
+  - [Learning from past chats](#learning-from-past-chats)
+  - [Learning mode (for students)](#learning-mode-for-students)
+  - [Small and local models](#small-and-local-models)
+  - [Evals: proof that the AI follows it](#evals-proof-that-the-ai-follows-it)
+- [For maintainers](#for-maintainers)
+  - [Customising for a project](#customising-for-a-project)
+  - [Maintaining this repo](#maintaining-this-repo)
+- [Licence](#licence)
+
 ## See it work
 
 Real output from a small project with two classic mistakes: a live key in the code and SQL built from user input.
@@ -68,7 +110,9 @@ KeelCode status for shop
 Next step: ask your AI to run keelcode-discover (it learns your project)
 ```
 
-## How it works
+## Overview
+
+### How it works
 
 ```
 your-project/
@@ -91,7 +135,7 @@ Two layers, one source of truth:
 
 Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so every agent and every human works from the same facts, and the system gets smarter with each task.
 
-## The skills
+### The skills
 
 | Skill | Phase | Origin |
 | --- | --- | --- |
@@ -116,7 +160,9 @@ Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so e
 
 Task size decides how much of the cycle runs: a typo goes straight to implement-and-verify; a payments change gets every phase plus a spike, hardening and review. See the table in `AGENTS.md`.
 
-## Install as a Claude Code plugin
+## Install
+
+### Claude Code plugin
 
 The skills and review agents install once into Claude Code and work in **every** project. Nothing is added to your projects until you ask.
 
@@ -135,7 +181,7 @@ That one-step command needs Claude Code 2.1.275 or later. On older versions, use
 
 Publishing your own fork? Replace `kenzodevz` with your GitHub user name in `.claude-plugin/plugin.json` and the commands above. Check the plugin with `claude plugin validate .`.
 
-## Install as a Codex plugin or Gemini CLI extension
+### Codex plugin or Gemini CLI extension
 
 The same repository is also a Codex plugin and a Gemini CLI extension, with the same skills and the same startup and safety hooks, so these agents route automatically too.
 
@@ -157,7 +203,7 @@ gemini extensions install https://github.com/kenzodevz/keelcode --auto-update
 
 Codex and Gemini can't pause to ask inside a hook, so the guard blocks the command and tells the agent to ask you; you can still run it yourself. All three share `hooks/hooks.json`.
 
-## Install into a project (any agent)
+### Into a project (any agent)
 
 **New to the terminal? Follow the beginner guide: [INSTALL.md](INSTALL.md).**
 
@@ -204,116 +250,7 @@ What the installer guarantees (all covered by `tests/run.sh`):
 
 Commit the result. The team and every agent now share it.
 
-## Guards: rules agents can't talk their way around
-
-Instructions can be ignored; scripts can't. These checks back up the most important rules:
-
-| Guard | Fails when | Runs in |
-| --- | --- | --- |
-| `.agents/scripts/guard-tests.sh` | A change adds `.only`, `skip`, `xit`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `@Disabled`, raised test timeouts, retries or flaky markers to a test file (JS/TS, Python, Go, Rust, Ruby, Java/Kotlin, C#, PHP, Swift). Deleted test files are flagged as warnings for the reviewer. | pre-commit hook (`--hooks`), CI on PRs, `keelcode-verify`, `keelcode-review` |
-| `.agents/scripts/check-evidence.sh` | An acceptance criterion of an `Implemented` spec has no test that names it as `<spec-id>:AC-n` (rows marked `(manual)` are exempt) | CI, `keelcode-verify`, `keelcode-review` |
-| `.agents/recipes/checks.sh` | Any rung of the project's own check ladder fails. Agents and CI run the *same* script. | CI, `keelcode-verify` |
-| `.agents/scripts/git-safety.sh` | A commit or PR adds secrets, `.env` or key files, conflict markers or files over 10 MB. `--all` scans every tracked file. | pre-commit hook, CI on PRs, `keelcode audit` |
-| `hooks/git-guard.sh` | The agent tries a command that destroys work or data: force-push, `reset --hard`, `clean -f`, `branch -D`, `--no-verify`, history rewrites, or database resets, drops, truncates and unbounded deletes | Claude Code, Codex and Gemini CLI plugins, before every shell command |
-| `keelcode migration-check` | A migration drops, truncates, renames, changes a type, adds `NOT NULL` or deletes without `WHERE` | `keelcode-database`, `keelcode-review` |
-
-A deliberate exception is written on the line itself — `it.skip('flaky upstream', …) // keelcode-allow: tracked in #88` — so it shows up in review instead of hiding. `checks.sh` starts as a placeholder that only warns; the first `keelcode-verify` run fills it in for your stack.
-
-## Saving tokens
-
-Every token in the context is paid for again on every turn, so the system builds token-saving habits into every agent:
-
-| Habit | How it's enforced |
-| --- | --- |
-| **Read less:** search first, read only the needed lines, never re-read an edited file, use the profile instead of re-exploring | `AGENTS.md` *Token habits*, the `keelcode-lean` skill, the startup hook |
-| **Print less:** long commands go through `keelcode run -- <cmd>`, which shows a 15-line tail on success; on failure it shows the head, every error line and the tail, and keeps the full log in a file | `bash .agents/scripts/keelcode run` |
-| **Write less:** results, not narration; diffs, not whole files | Core rules and the result block |
-| **Remember less:** a 40-line `handoff.md` per task, rewritten at each phase end. The plugin's startup hook reloads it after `/clear`, compaction or a new session | `keelcode handoff`, plus the startup hook |
-| **Delegate:** big searches go to sub-agents, which return only the answer | `keelcode-workflow`, `keelcode-lean` |
-
-The line is drawn at correctness: no check is skipped and no failure is hidden to save tokens.
-
-## Understands messy prompts
-
-You don't need perfect prompts. Typos, half sentences and "fix that thing" are all fine. Before working, the AI works out what you mean from the project's context and your past corrections, then says it back in one line:
-
-```
-You:  the cart thing dont do the percent rite when theres discount fix pls
-AI:   I understand: the cart total should take the discount as a percentage (10 → 10% off),
-      but it subtracts it as an amount. I'll fix it with a test first. Say no if I got this wrong.
-      Recommendation: also reject discounts below 0 or above 100.
-```
-
-It asks only when two readings would build different things and a wrong guess would be costly, and then it gives you 2–3 options to pick from. In learning mode it also shows *a clearer way to ask*, so students learn to write better prompts.
-
-## Version control that never loses work
-
-`keelcode-git` makes every AI follow clean, professional Git and GitHub practice: work on a branch, small focused commits with clear messages (Conventional Commits by default), safe syncing, readable pull requests, careful conflict resolution, SemVer releases with changelogs, least-privilege CI and a secure repository setup. Its playbook covers branching strategies, `.gitignore` by stack, PR and review templates, release steps, GitHub Actions and a repository-security checklist.
-
-Three safety nets back it up:
-
-| Safety net | What it does |
-| --- | --- |
-| **Destructive-command guard** (Claude Code plugin) | Before `push --force`, `reset --hard`, `clean -f`, `checkout -- .`, `branch -D`, `stash clear`, `--no-verify`, history rewrites or `rm -rf .git`, Claude Code **asks you first**, with the risk and a safer alternative. Safe commands run as normal. |
-| **`git-safety.sh`** (pre-commit hook with `--hooks`, and CI with `--ci`) | Blocks commits containing secrets (cloud keys, GitHub/Stripe/Slack/Google/OpenAI/Anthropic tokens, private keys), `.env` and key files, merge-conflict markers, or files over 10 MB. Found secrets are never printed in full. |
-| **`keelcode repo-check`** | One command for repository health: branch and upstream, uncommitted work on the default branch, `.gitignore` gaps for your stack, tracked secret files, large files, and commit-style consistency. |
-
-## Faster, smoother, cleaner code
-
-Say "it's slow", "this page lags" or "clean up this code", and `keelcode-optimize` takes over:
-
-1. It sets a clear goal (fast load, fast response, smooth scrolling and typing, low memory, or clean code) and checks it from the slow user's side: a mid-range phone, a slow network, big data.
-2. It locks in current behaviour with tests, then **measures before** with `keelcode bench` or the stack's profiler.
-3. It finds the real hotspot, makes one change at a time, and keeps a change only if it measurably helps and every test stays green.
-4. It tidies the touched code for maintainability: clear names, small functions, no duplication or dead code, the project's conventions.
-5. It reports a **before → after** table, for example `findDuplicates: 1545 ms → 45 ms (97% faster)`.
-
-The playbook covers web frontends, backends and APIs, mobile and desktop apps, data scripts and memory.
-
-## Learning from past chats
-
-The system gets better the more you use it:
-
-- **Lessons are always loaded.** At every session start, the rules in `.agents/project/lessons.md` go straight into the AI's context, so a mistake corrected once stays corrected.
-- **Past chats are mined.** `keelcode recall` reads this project's chat history from Claude Code (`~/.claude/projects/`) and Codex (`~/.codex/sessions/`), from the last 30 days. It finds your corrections ("no, …", "you forgot …", "that's not what I asked …") and the checks that failed, and writes a short digest to `.agents/project/recall.md`.
-- **Automatic with the Claude Code plugin.** At each start the digest is refreshed. If you've corrected the AI in ways that aren't in `lessons.md` yet, it's asked to turn the repeated ones into one-line rules (via `keelcode-improve`) before working.
-
-Everything stays on your machine. `recall.md` quotes you, so it's git-ignored. Turn it off with `keelcode recall off`.
-
-## Learning mode (for students)
-
-Turn it on with `bash .agents/scripts/keelcode learn on`, or just tell the AI "learning mode on". After every coding task the AI then adds a short **Learn** section: what it did and *why* (for example why the test came first, or what caused the bug), each new term explained in one line, and one thing to try yourself. Turn it off with `keelcode learn off`.
-
-## Evals: proof that the AI follows it
-
-`evals/` holds 7 realistic requests, for example a bug report, a typo, a plain question, a feature, a design, a review request, and a fix with learning mode on. Each has checks on what the AI actually did: which skill it used, whether it edited the test before the code, whether it ran the tests, and whether a spec file appeared. They run with Claude Code's `claude plugin eval`, which also runs each request without the plugin to show the difference. See [evals/README.md](evals/README.md).
-
-## Small and local models
-
-The system works with smaller models (for example the Haiku/Flash/mini classes, or 7–32B open-weight models run locally), but they need more structure and fewer judgment calls. Four things make that work:
-
-| Problem with small models | What KeelCode does |
-| --- | --- |
-| Lose the thread in long instructions | Every skill starts with a **Quick card**: at most 30 numbered lines with exact commands. The validator enforces the length, so cards stay short as skills evolve. |
-| Misjudge task size | `--tier small` installs a compact `AGENTS.md` (~60 lines) with keyword rules for sizing ("touches login, payments, migrations… → High-risk") and a fixed skill order per size. |
-| Invent commands or skim the repo | `keelcode discover --write` gathers the facts mechanically: manifests, package manager, suggested check commands, test folders, CI files, env var *names*, risky paths. The model copies them instead of guessing. |
-| Claim success without proof | `keelcode verify` runs the checks, the test guard and the spec evidence, then prints `RESULT: PASS/FAIL` with the output. The model pastes it. The guards block the usual shortcuts (`.only`, skips, retries). |
-
-Install:
-
-```bash
-~/keelcode/install.sh --target path/to/project --tier small --hooks
-```
-
-Tips that matter more for small models:
-
-- **One phase per prompt.** "Do the keelcode-specify quick card for: …", then "Now keelcode-plan", then "Now keelcode-tdd for task 1". Small models do much better with one step at a time than with the whole cycle in one turn.
-- **Give enough context.** 32k tokens or more is comfortable. The compact core is under 1k tokens; adding one full skill brings it to about 2–5k.
-- **Keep the hooks on.** `--hooks` and `--ci` catch what a small model forgets.
-- **Mix models if you can.** Let the small model build and a stronger model run `keelcode-review`. Cold review is where a stronger model adds the most.
-- **Run `keelcode discover --write` yourself** after big dependency changes, so the facts stay current even if the model forgets.
-
-## What each adapter does
+### What each adapter does
 
 | Agent | What gets installed | How it finds the system |
 | --- | --- | --- |
@@ -329,7 +266,9 @@ Tips that matter more for small models:
 
 Agents without automatic skill loading still work: `AGENTS.md` lists every skill with its path and trigger, and instructs the agent to open the file before each phase.
 
-## Use
+## Using KeelCode
+
+### Everyday use and commands
 
 Start every project with discovery:
 
@@ -377,7 +316,7 @@ full: change how coupon totals are rounded
 
 **Running unattended** (CI agents, background tasks): the core already covers it. The agent decides what it can, lists *Assumptions*, asks only for true product blockers, and stops with evidence rather than guessing at irreversible steps.
 
-## Examples
+### Examples
 
 | Example | Shows |
 | --- | --- |
@@ -386,7 +325,126 @@ full: change how coupon totals are rounded
 | [03 — Go CLI with a spike](examples/03-spike-go-cli.md) | High-risk: spike brief and *Partly* answer changing the plan, reliability hardening, Not covered |
 | [04 — Legacy PHP repo](examples/04-adopting-legacy-repo.md) | Adoption: discovery of gaps, characterization tests in a repo with none, debt log |
 
-## Customising for a project
+## Features
+
+### Guards: rules agents can't talk their way around
+
+Instructions can be ignored; scripts can't. These checks back up the most important rules:
+
+| Guard | Fails when | Runs in |
+| --- | --- | --- |
+| `.agents/scripts/guard-tests.sh` | A change adds `.only`, `skip`, `xit`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `@Disabled`, raised test timeouts, retries or flaky markers to a test file (JS/TS, Python, Go, Rust, Ruby, Java/Kotlin, C#, PHP, Swift). Deleted test files are flagged as warnings for the reviewer. | pre-commit hook (`--hooks`), CI on PRs, `keelcode-verify`, `keelcode-review` |
+| `.agents/scripts/check-evidence.sh` | An acceptance criterion of an `Implemented` spec has no test that names it as `<spec-id>:AC-n` (rows marked `(manual)` are exempt) | CI, `keelcode-verify`, `keelcode-review` |
+| `.agents/recipes/checks.sh` | Any rung of the project's own check ladder fails. Agents and CI run the *same* script. | CI, `keelcode-verify` |
+| `.agents/scripts/git-safety.sh` | A commit or PR adds secrets, `.env` or key files, conflict markers or files over 10 MB. `--all` scans every tracked file. | pre-commit hook, CI on PRs, `keelcode audit` |
+| `hooks/git-guard.sh` | The agent tries a command that destroys work or data: force-push, `reset --hard`, `clean -f`, `branch -D`, `--no-verify`, history rewrites, or database resets, drops, truncates and unbounded deletes | Claude Code, Codex and Gemini CLI plugins, before every shell command |
+| `keelcode migration-check` | A migration drops, truncates, renames, changes a type, adds `NOT NULL` or deletes without `WHERE` | `keelcode-database`, `keelcode-review` |
+
+A deliberate exception is written on the line itself — `it.skip('flaky upstream', …) // keelcode-allow: tracked in #88` — so it shows up in review instead of hiding. `checks.sh` starts as a placeholder that only warns; the first `keelcode-verify` run fills it in for your stack.
+
+### Version control that never loses work
+
+`keelcode-git` makes every AI follow clean, professional Git and GitHub practice: work on a branch, small focused commits with clear messages (Conventional Commits by default), safe syncing, readable pull requests, careful conflict resolution, SemVer releases with changelogs, least-privilege CI and a secure repository setup. Its playbook covers branching strategies, `.gitignore` by stack, PR and review templates, release steps, GitHub Actions and a repository-security checklist.
+
+Three safety nets back it up:
+
+| Safety net | What it does |
+| --- | --- |
+| **Destructive-command guard** (Claude Code plugin) | Before `push --force`, `reset --hard`, `clean -f`, `checkout -- .`, `branch -D`, `stash clear`, `--no-verify`, history rewrites or `rm -rf .git`, Claude Code **asks you first**, with the risk and a safer alternative. Safe commands run as normal. |
+| **`git-safety.sh`** (pre-commit hook with `--hooks`, and CI with `--ci`) | Blocks commits containing secrets (cloud keys, GitHub/Stripe/Slack/Google/OpenAI/Anthropic tokens, private keys), `.env` and key files, merge-conflict markers, or files over 10 MB. Found secrets are never printed in full. |
+| **`keelcode repo-check`** | One command for repository health: branch and upstream, uncommitted work on the default branch, `.gitignore` gaps for your stack, tracked secret files, large files, and commit-style consistency. |
+
+### Faster, smoother, cleaner code
+
+Say "it's slow", "this page lags" or "clean up this code", and `keelcode-optimize` takes over:
+
+1. It sets a clear goal (fast load, fast response, smooth scrolling and typing, low memory, or clean code) and checks it from the slow user's side: a mid-range phone, a slow network, big data.
+2. It locks in current behaviour with tests, then **measures before** with `keelcode bench` or the stack's profiler.
+3. It finds the real hotspot, makes one change at a time, and keeps a change only if it measurably helps and every test stays green.
+4. It tidies the touched code for maintainability: clear names, small functions, no duplication or dead code, the project's conventions.
+5. It reports a **before → after** table, for example `findDuplicates: 1545 ms → 45 ms (97% faster)`.
+
+The playbook covers web frontends, backends and APIs, mobile and desktop apps, data scripts and memory.
+
+### Security and databases
+
+Say *"is my app safe?"* and `keelcode-security` runs `keelcode audit`: it scans every tracked file for secrets and key files, runs your stack's dependency auditor, and lists risky code (eval, `innerHTML`, `shell=True`, string-built SQL, wide CORS). Leaked keys are removed and flagged for rotation, and each real finding is proved with a failing attack test before it's fixed.
+
+Ask for a schema change and `keelcode-database` uses expand/contract, batched backfills, non-locking indexes and tested rollbacks. `keelcode migration-check` flags drops, truncates, renames, type changes and `DELETE` without `WHERE`, and the command guard stops database resets and drops until you approve.
+
+### Understands messy prompts
+
+You don't need perfect prompts. Typos, half sentences and "fix that thing" are all fine. Before working, the AI works out what you mean from the project's context and your past corrections, then says it back in one line:
+
+```
+You:  the cart thing dont do the percent rite when theres discount fix pls
+AI:   I understand: the cart total should take the discount as a percentage (10 → 10% off),
+      but it subtracts it as an amount. I'll fix it with a test first. Say no if I got this wrong.
+      Recommendation: also reject discounts below 0 or above 100.
+```
+
+It asks only when two readings would build different things and a wrong guess would be costly, and then it gives you 2–3 options to pick from. In learning mode it also shows *a clearer way to ask*, so students learn to write better prompts.
+
+### Saving tokens
+
+Every token in the context is paid for again on every turn, so the system builds token-saving habits into every agent:
+
+| Habit | How it's enforced |
+| --- | --- |
+| **Read less:** search first, read only the needed lines, never re-read an edited file, use the profile instead of re-exploring | `AGENTS.md` *Token habits*, the `keelcode-lean` skill, the startup hook |
+| **Print less:** long commands go through `keelcode run -- <cmd>`, which shows a 15-line tail on success; on failure it shows the head, every error line and the tail, and keeps the full log in a file | `bash .agents/scripts/keelcode run` |
+| **Write less:** results, not narration; diffs, not whole files | Core rules and the result block |
+| **Remember less:** a 40-line `handoff.md` per task, rewritten at each phase end. The plugin's startup hook reloads it after `/clear`, compaction or a new session | `keelcode handoff`, plus the startup hook |
+| **Delegate:** big searches go to sub-agents, which return only the answer | `keelcode-workflow`, `keelcode-lean` |
+
+The line is drawn at correctness: no check is skipped and no failure is hidden to save tokens.
+
+### Learning from past chats
+
+The system gets better the more you use it:
+
+- **Lessons are always loaded.** At every session start, the rules in `.agents/project/lessons.md` go straight into the AI's context, so a mistake corrected once stays corrected.
+- **Past chats are mined.** `keelcode recall` reads this project's chat history from Claude Code (`~/.claude/projects/`) and Codex (`~/.codex/sessions/`), from the last 30 days. It finds your corrections ("no, …", "you forgot …", "that's not what I asked …") and the checks that failed, and writes a short digest to `.agents/project/recall.md`.
+- **Automatic with the Claude Code plugin.** At each start the digest is refreshed. If you've corrected the AI in ways that aren't in `lessons.md` yet, it's asked to turn the repeated ones into one-line rules (via `keelcode-improve`) before working.
+
+Everything stays on your machine. `recall.md` quotes you, so it's git-ignored. Turn it off with `keelcode recall off`.
+
+### Learning mode (for students)
+
+Turn it on with `bash .agents/scripts/keelcode learn on`, or just tell the AI "learning mode on". After every coding task the AI then adds a short **Learn** section: what it did and *why* (for example why the test came first, or what caused the bug), each new term explained in one line, and one thing to try yourself. Turn it off with `keelcode learn off`.
+
+### Small and local models
+
+The system works with smaller models (for example the Haiku/Flash/mini classes, or 7–32B open-weight models run locally), but they need more structure and fewer judgment calls. Four things make that work:
+
+| Problem with small models | What KeelCode does |
+| --- | --- |
+| Lose the thread in long instructions | Every skill starts with a **Quick card**: at most 30 numbered lines with exact commands. The validator enforces the length, so cards stay short as skills evolve. |
+| Misjudge task size | `--tier small` installs a compact `AGENTS.md` (~60 lines) with keyword rules for sizing ("touches login, payments, migrations… → High-risk") and a fixed skill order per size. |
+| Invent commands or skim the repo | `keelcode discover --write` gathers the facts mechanically: manifests, package manager, suggested check commands, test folders, CI files, env var *names*, risky paths. The model copies them instead of guessing. |
+| Claim success without proof | `keelcode verify` runs the checks, the test guard and the spec evidence, then prints `RESULT: PASS/FAIL` with the output. The model pastes it. The guards block the usual shortcuts (`.only`, skips, retries). |
+
+Install:
+
+```bash
+~/keelcode/install.sh --target path/to/project --tier small --hooks
+```
+
+Tips that matter more for small models:
+
+- **One phase per prompt.** "Do the keelcode-specify quick card for: …", then "Now keelcode-plan", then "Now keelcode-tdd for task 1". Small models do much better with one step at a time than with the whole cycle in one turn.
+- **Give enough context.** 32k tokens or more is comfortable. The compact core is under 1k tokens; adding one full skill brings it to about 2–5k.
+- **Keep the hooks on.** `--hooks` and `--ci` catch what a small model forgets.
+- **Mix models if you can.** Let the small model build and a stronger model run `keelcode-review`. Cold review is where a stronger model adds the most.
+- **Run `keelcode discover --write` yourself** after big dependency changes, so the facts stay current even if the model forgets.
+
+### Evals: proof that the AI follows it
+
+`evals/` holds 7 realistic requests, for example a bug report, a typo, a plain question, a feature, a design, a review request, and a fix with learning mode on. Each has checks on what the AI actually did: which skill it used, whether it edited the test before the code, whether it ran the tests, and whether a spec file appeared. They run with Claude Code's `claude plugin eval`, which also runs each request without the plugin to show the difference. See [evals/README.md](evals/README.md).
+
+## For maintainers
+
+### Customising for a project
 
 | You want to… | Put it in |
 | --- | --- |
@@ -397,7 +455,7 @@ full: change how coupon totals are rounded
 | Use your own spec/ADR locations | The profile's *Docs locations* — skills follow it |
 | Improve a `keelcode-*` skill for everyone | Edit it here in the KeelCode repo, run `tests/run.sh`, reinstall |
 
-## Maintaining this repo
+### Maintaining this repo
 
 ```bash
 tests/run.sh                                           # installer, guard, evidence, validator, plugin and eval-format tests
