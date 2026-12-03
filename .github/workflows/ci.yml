@@ -41,7 +41,8 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           mkdir -p "$HOME/bin"
-          printf '#!/usr/bin/env bash\nexec python "$@"\n' > "$HOME/bin/python3"
+          py=$(cygpath -u "$(python -c 'import sys; print(sys.executable)')")
+          printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$py" > "$HOME/bin/python3"
           chmod +x "$HOME/bin/python3"
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Git identity for test repositories
@@ -50,6 +51,7 @@ jobs:
           git config --global user.email "ci@keelcode.invalid"
           git config --global init.defaultBranch main
       - name: Test suite
+        timeout-minutes: 30
         run: bash tests/run.sh
       - name: Windows installer (install.ps1 finds Git Bash)
         if: runner.os == 'Windows'

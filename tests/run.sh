@@ -1128,7 +1128,8 @@ rm -rf "$D"
 
 t "python-store-stub"
 SB=$(mktemp -d); printf '#!/bin/sh\necho "Python was not found; run without arguments to install from the Microsoft Store" >&2\nexit 9009\n' > "$SB/python3"; chmod +x "$SB/python3"
-REALPY=$(command -v python3); printf '#!/bin/sh\nexec "%s" "$@"\n' "$REALPY" > "$SB/python"; chmod +x "$SB/python"
+REALPY=$(python3 -c 'import sys; print(sys.executable)'); command -v cygpath >/dev/null 2>&1 && REALPY=$(cygpath -u "$REALPY")
+printf '#!/bin/sh\nexec "%s" "$@"\n' "$REALPY" > "$SB/python"; chmod +x "$SB/python"
 H=$(mktemp -d); R=$(gitrepo); inst --target "$R" --plugin; fake_history "$H" "$R"
 (cd "$R" && PATH="$SB:$PATH" HOME="$H" bash "$AE" recall >/tmp/keelcode-stub.log 2>&1) && ok || no "recall failed with a python3 Store stub: $(tail -2 /tmp/keelcode-stub.log)"
 assert_grep "$R/.agents/project/recall.md" "don't use tabs"
