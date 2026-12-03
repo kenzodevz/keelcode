@@ -7,9 +7,9 @@ INSTALL="$ROOT/install.sh"
 export KEELCODE_NO_UPDATE_CHECK=1   # no network in tests; the update-notice test turns it back on
 pass=0; failed=0; current=""
 
-t() { current=$1; }
+t() { current=$1; [ -z "${GITHUB_ACTIONS:-}" ] || printf '== %s  %s\n' "$(date +%T)" "$1"; }
 ok() { pass=$((pass + 1)); }
-no() { failed=$((failed + 1)); printf 'FAIL [%s] %s\n' "$current" "$1"; }
+no() { failed=$((failed + 1)); printf 'FAIL [%s] %s\n' "$current" "$1"; [ -z "${GITHUB_ACTIONS:-}" ] || printf '::error title=%s::%s\n' "$current" "$1"; }
 assert_file() { [ -f "$1" ] && ok || no "missing file $1"; }
 assert_nofile() { [ ! -e "$1" ] && ok || no "should not exist: $1"; }
 assert_grep() { grep -q -- "$2" "$1" 2>/dev/null && ok || no "'$2' not in $1"; }
@@ -739,7 +739,8 @@ W=$(mktemp -d)
 assert_file "$W/cart.js"
 assert_file "$W/AGENTS.md"
 (cd "$W" && node --test >/dev/null 2>&1) && ok || no "fixture's existing tests should pass"
-[ "$(cd "$W" && node -e "console.log(require('./cart').total([{price:200,qty:1}],10))")" != "180" ] && ok || no "fixture bug missing: 10% off 200 should currently be wrong"
+v=$(cd "$W" && node -e "console.log(require('./cart').total([{price:200,qty:1}],10))" 2>&1)
+[ "$v" = "190" ] && ok || no "fixture bug missing: 10% off 200 should currently give 190 (the bug), got: $v"
 (cd "$W" && bash .agents/scripts/keelcode verify >/dev/null 2>&1) && ok || no "keelcode verify should pass on the fresh fixture"
 rm -rf "$W"
 

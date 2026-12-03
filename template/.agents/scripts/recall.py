@@ -35,10 +35,12 @@ FAIL_MARKERS = [("RESULT: FAIL", "keelcode verify / design-diff RESULT: FAIL"),
 
 
 def real(p):
+    """Comparable form of a path: resolved, and case-folded where the file system ignores case (Windows)."""
     try:
-        return os.path.realpath(p)
+        p = os.path.realpath(p)
     except OSError:
-        return p
+        pass
+    return os.path.normcase(p)
 
 
 def parse_time(s):
@@ -120,7 +122,7 @@ def main():
     a = ap.parse_args()
 
     root = real(a.root)
-    home = os.path.expanduser("~")
+    home = os.environ.get("HOME") or os.path.expanduser("~")  # Python ignores HOME on Windows; Git Bash sets it
     sources = [os.path.join(home, ".claude", "projects"), os.path.join(home, ".codex", "sessions")] + a.extra
     files = []
     for s in sources:
