@@ -1359,5 +1359,40 @@ assert_grep "$ROOT/skills/keelcode-algorithms/SKILL.md" "keelcode scale"
 assert_grep "$ROOT/skills/keelcode-algorithms/SKILL.md" "brute"
 assert_file "$ROOT/evals/algorithms-improves-big-o/prompt.md"
 
+# ---------- release ----------
+t "versions-consistent"
+[ "$(bash "$ROOT/scripts/release.sh" --check >/tmp/keelcode-rel.log 2>&1; echo $?)" = 0 ] && ok || no "versions differ: $(cat /tmp/keelcode-rel.log)"
+assert_grep /tmp/keelcode-rel.log "All versions match"
+
+t "release-script"
+C=$(mktemp -d); (cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | xargs -0 tar -cf - 2>/dev/null) | tar -xf - -C "$C"
+OLD=$(sed -n 's/^VERSION="\(.*\)"/\1/p' "$C/install.sh")
+[ "$(bash "$C/scripts/release.sh" "$OLD" >/tmp/keelcode-rel.log 2>&1; echo $?)" = 2 ] && ok || no "same version should be refused"
+[ "$(bash "$C/scripts/release.sh" 1.0.0 >/tmp/keelcode-rel.log 2>&1; echo $?)" = 2 ] && ok || no "older version should be refused"
+[ "$(bash "$C/scripts/release.sh" 3.x >/tmp/keelcode-rel.log 2>&1; echo $?)" = 2 ] && ok || no "bad version should be refused"
+printf '# Changelog\n\n## Unreleased\n- Added a thing.\n\n## %s — 2026-01-01\n- Old.\n' "$OLD" > "$C/CHANGELOG.md"
+[ "$(bash "$C/scripts/release.sh" 99.1.0 --date 2027-02-03 >/tmp/keelcode-rel.log 2>&1; echo $?)" = 0 ] && ok || no "release failed: $(cat /tmp/keelcode-rel.log)"
+for f in .claude-plugin/plugin.json .codex-plugin/plugin.json gemini-extension.json; do assert_grep "$C/$f" '"version": "99.1.0"'; done
+assert_grep "$C/install.sh" 'VERSION="99.1.0"'
+assert_grep "$C/template/AGENTS.md" "KeelCode v99.1\."
+assert_grep "$C/template/AGENTS.small.md" "KeelCode v99.1 "
+assert_grep "$C/CHANGELOG.md" "## 99.1.0 — 2027-02-03"
+assert_nogrep "$C/CHANGELOG.md" "## Unreleased"
+assert_grep "$C/CHANGELOG.md" "Added a thing."
+[ "$(bash "$C/scripts/release.sh" --check >/dev/null 2>&1; echo $?)" = 0 ] && ok || no "versions inconsistent after release"
+printf '# Changelog\n\n## 99.1.0 — 2027-02-03\n- x\n' > "$C/CHANGELOG.md"
+[ "$(bash "$C/scripts/release.sh" 99.2.0 >/tmp/keelcode-rel.log 2>&1; echo $?)" = 0 ] && ok || no "release without Unreleased failed"
+assert_grep "$C/CHANGELOG.md" "## 99.2.0 — "
+assert_grep /tmp/keelcode-rel.log "CHANGELOG"
+sed -i.bak 's/"version": "99.2.0"/"version": "99.0.0"/' "$C/gemini-extension.json"
+[ "$(bash "$C/scripts/release.sh" --check >/tmp/keelcode-rel.log 2>&1; echo $?)" = 1 ] && ok || no "--check should catch a mismatch"
+assert_grep /tmp/keelcode-rel.log "gemini-extension.json"
+rm -rf "$C"
+
+t "contributing-guide"
+assert_file "$ROOT/CONTRIBUTING.md"
+for s in "scripts/release.sh" "session-start.sh" "AGENTS.small.md" "validate-skills" "evals/" "tests/run.sh" "Quick card"; do assert_grep "$ROOT/CONTRIBUTING.md" "$s"; done
+assert_grep "$ROOT/README.md" "CONTRIBUTING.md"
+
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]

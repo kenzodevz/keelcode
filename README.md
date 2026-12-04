@@ -494,10 +494,14 @@ Tips that matter more for small models:
 
 ### Maintaining this repo
 
+**Adding a skill, a command or a guard, or releasing a version? Follow [CONTRIBUTING.md](CONTRIBUTING.md).** It has the checklist of every file to touch and `scripts/release.sh`, which sets the version everywhere.
+
 ```bash
 tests/run.sh                                           # installer, guard, evidence, validator, plugin and eval-format tests
 claude plugin eval . --tag smoke --runs 1 --ablation none --scaffold --allow-tools Edit Bash   # AI behaviour (needs login)
 sh template/.agents/scripts/validate-skills.sh skills  # frontmatter, names, links, quick cards
+bash scripts/release.sh --check                        # every version number matches
+bash scripts/release.sh 2.9.0                          # release: set the version everywhere, date the changelog
 claude plugin validate .                               # Claude Code plugin + marketplace manifests
 ```
 

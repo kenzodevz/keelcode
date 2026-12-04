@@ -4,7 +4,7 @@
 # Safe to re-run: managed parts are replaced, your own content and project memory are never touched.
 set -euo pipefail
 
-VERSION="2.8.0"
+VERSION="2.8.1"
 SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TPL="$SRC/template"
 SKILLS_SRC="$SRC/skills"

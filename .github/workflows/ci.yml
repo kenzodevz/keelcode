@@ -86,3 +86,5 @@ jobs:
         run: |
           sh template/.agents/scripts/validate-skills.sh skills
           bash template/.agents/scripts/git-safety.sh --all
+      - name: Versions match
+        run: bash scripts/release.sh --check

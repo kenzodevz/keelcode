@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1 — 2026-12-04
+- **`scripts/release.sh`:** one command sets the version in all six places (three plugin manifests, `install.sh`, both AGENTS markers) and turns `## Unreleased` in the changelog into the dated version. `--check` reports any mismatch; the test suite runs it, so `install.sh` can no longer fall out of step.
+- **`CONTRIBUTING.md`:** a repository map and step-by-step checklists for adding a skill (files, four routing places, eval, docs), adding a `keelcode` command portably, changing a guard, and releasing.
+
 ## 2.8.0 — 2026-12-04
 - **`keelcode-algorithms` skill:** data structures and algorithms done properly. It reads the input size to set the Big O target, writes a brute-force version first and keeps it as a test oracle, matches the problem to a pattern, picks the structure by the cost of the operations it needs, proves the faster version with a differential test on random inputs, and states time and space Big O with a reason. When you're practicing (interviews, homework), it gives one hint at a time instead of the answer.
 - References: `patterns.md` (16 problem patterns with clues and templates: sliding window, binary search on the answer, BFS, DP, union-find, heaps, and common traps) and `complexity.md` (input size → Big O target, data structure costs, built-ins for Python, JavaScript, Java, C++ and Go, sorting and graph algorithms).
