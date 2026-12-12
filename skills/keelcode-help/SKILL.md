@@ -32,6 +32,7 @@ The rest of this file is reference for specific questions.
 | "Can you copy a design?" | Yes, from an image, a Figma link or your own page. I compare screenshots until it matches 98% or more, and I show the score. |
 | "How do I turn it off?" | Create an empty file named `.keelcode-off` in the project folder, or remove it with the installer's `--uninstall`. |
 | "What's the Big O?" / "Help me with this LeetCode problem" | I pick the right data structure and algorithm (`keelcode-algorithms`), test it against a simple version, and measure how it grows with `keelcode scale`. Practicing? I give hints instead of the answer. |
+| "Did KeelCode add files to my project?" | No. With the plugin, its notes live in `~/.keelcode/projects/` on your computer (`keelcode where` shows the folder). For teams, ask "set up KeelCode for my team" to put the files in the repo; `keelcode clean` removes them again. |
 | "Is my code safe?" | I run a security check (`keelcode audit`): leaked keys, vulnerable packages and risky code, then fix what's real with tests. |
 | "Is it set up?" | Show `keelcode status`. If it isn't, offer to set it up now (`keelcode-setup` in Claude Code, or the installer). |
 

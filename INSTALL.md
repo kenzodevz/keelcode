@@ -17,7 +17,8 @@ From now on, in **every** project, Claude does all of this by itself:
 | | Automatic |
 | --- | --- |
 | 🧭 | Picks the right skills for your request |
-| 🛠️ | Sets up each new project the first time (click **Yes** when it asks to run commands) |
+| 🛠️ | Learns each new project the first time (click **Yes** when it asks to run commands) |
+| 📁 | Adds **no files** to your project: its notes live in `~/.keelcode` on your computer |
 | ✍️ | Understands messy prompts and replies "I understand: …" first |
 | 🧠 | Remembers your corrections and lessons from past chats |
 | 💰 | Saves tokens: reads only what it needs and keeps answers short |
@@ -35,7 +36,7 @@ Type these **once** in a terminal:
 
 **Codex only:** open Codex, type `/hooks`, and trust the KeelCode hooks (once).
 
-Restart your AI. Now it works like Claude Code: it picks skills by itself and sets up each new project the first time.
+Restart your AI. Now it works like Claude Code: it picks skills by itself, learns each new project the first time, and adds no files to it.
 
 ---
 
@@ -57,6 +58,8 @@ git clone https://github.com/kenzodevz/keelcode ~/keelcode
 | Codex | `bash ~/keelcode/install.sh --target . --agents codex --hooks` |
 | Gemini CLI | `bash ~/keelcode/install.sh --target . --agents gemini --hooks` |
 | Cursor, Copilot, several AIs | `bash ~/keelcode/install.sh --target . --agents all --hooks` |
+
+These AIs have no plugin hooks, so this way adds KeelCode's files (`AGENTS.md`, `.agents/`) to your project. With the Codex or Gemini plugin above, nothing is added.
 
 **3. Open your AI in the project and type (first time only):**
 ```

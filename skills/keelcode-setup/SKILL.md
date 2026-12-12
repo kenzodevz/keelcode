@@ -1,50 +1,47 @@
 ---
 name: keelcode-setup
-description: Set up the current project for the KeelCode plugin or extension in Claude Code, Codex or Gemini CLI (AGENTS.md, CLAUDE.md, helper scripts, project notes, test guard). Use once per project, when the user asks to set up or install KeelCode, or when a keelcode- skill needs .agents/scripts but the project has no .agents folder.
+description: Get a project ready for the KeelCode plugin or extension in Claude Code, Codex or Gemini CLI. By default it writes nothing into the project; it learns the project and keeps the memory outside. Use the first time KeelCode meets a project, when the user asks to set up KeelCode, or (team mode) when they want KeelCode's files in the repo for teammates.
 ---
 
-# Setup (Claude Code plugin)
+# Setup
 
 ## Quick card
 
-1. Check you are in the project's top folder: `git rev-parse --show-toplevel` (or `pwd` if it is not a git repo). Work from that folder.
-2. Tell the user in one line what will be added: `AGENTS.md`, `CLAUDE.md`, and the `.agents/` folder (helper scripts, project notes, checks). Their own files and code are kept.
-3. Run the installer that ships with this plugin:
-   `bash "${CLAUDE_PLUGIN_ROOT}/install.sh" --target . --plugin --hooks`
-   - The user uses a small or local model? Add `--tier small`.
-   - The user wants GitHub checks? Add `--ci`.
-   - Codex: add `--agents codex`. Gemini CLI: add `--agents gemini`, and use `${extensionPath}` if `${CLAUDE_PLUGIN_ROOT}` is empty.
-   - Path still empty? The plugin root is two folders up from this skill's own folder (`<this skill folder>/../..`). Use that path instead.
-4. Read the output. It must end with `Done.`. Report any line that starts with `!`.
-5. Continue with the `keelcode-discover` skill, then `keelcode-verify`, so the project gets its profile and `checks.sh`.
-6. Tell the user to commit the new files: `git add -A && git commit -m "Add KeelCode"`.
+Zero-file mode (the default: nothing is added to the user's project):
 
-Never: delete or overwrite the user's files, or run the installer with `--uninstall` unless the user asked for it.
+1. Find the KeelCode command: the startup context names it (`bash "<plugin>/template/.agents/scripts/keelcode"`). If it doesn't, the plugin root is two folders up from this skill's folder.
+2. Run `<keelcode> discover --write`. It saves the project's facts, plus empty `profile.md` and `lessons.md`, in KeelCode's memory folder outside the project, and prints that folder.
+3. Fill in `profile.md` in the memory folder with the `keelcode-discover` skill (stack, commands, conventions, risky areas). Replace every PLACEHOLDER.
+4. Set up the checks with `keelcode-verify`: it fills `recipes/checks.sh` in the memory folder (`keelcode verify` creates it on first run).
+5. Confirm nothing changed in the project: `git status --porcelain` must show no KeelCode files.
+6. Tell the user in one line: "KeelCode learned this project; nothing was added to your folder." Then continue with their request.
 
-The rest of this file explains each step. Read the part you need when a step is unclear.
+Team mode (only when the user asks for KeelCode files in the repo, e.g. "set up KeelCode for my team"):
 
-## What gets added, and why
+1. Tell the user what will be added: `AGENTS.md`, `CLAUDE.md` and an `.agents/` folder (scripts, project notes, checks), so teammates and CI get the same rules.
+2. Run `bash "<plugin>/install.sh" --target . --plugin --hooks` (add `--agents codex` or `--agents gemini` for those agents, `--tier small` for small models, `--ci` for GitHub checks). `<plugin>` is `${CLAUDE_PLUGIN_ROOT}` in Claude Code and Codex, `${extensionPath}` in Gemini CLI. The output must end with `Done.`.
+3. Continue with `keelcode-discover` and `keelcode-verify`, then suggest committing the new files.
 
-The plugin gives Claude Code the skills and the review agents everywhere. Some things must live **in each project** because they describe that project or run in its git hooks and CI:
+Never: write KeelCode files into the project in zero-file mode, delete or overwrite the user's files, or run `--uninstall` or `keelcode clean` unless the user asked.
 
-| Added | Purpose |
-| --- | --- |
-| `AGENTS.md` (managed block) | The core rules, also read by Codex, Gemini CLI, Cursor and other agents |
-| `CLAUDE.md` (managed block) | Imports `AGENTS.md` into Claude Code |
-| `.agents/scripts/` | `keelcode` helper (`discover`, `spec new`, `verify`), test guard, evidence check |
-| `.agents/project/` | `profile.md`, `lessons.md`, and later `facts.md` |
-| `.agents/recipes/checks.sh` | The project's check ladder, shared by agents and CI |
-| `.git/hooks/pre-commit` (with `--hooks`) | Blocks focused, skipped, retried or slowed tests. An existing hook is never replaced. |
+The rest of this file explains the two modes. Read it when a step is unclear.
 
-Existing `AGENTS.md` and `CLAUDE.md` files keep their text: the installer adds a block between `<!-- keelcode:begin -->` and `<!-- keelcode:end -->` and replaces only that block on later runs.
+## The two modes
 
-## Teammates using other agents
+| | Zero-file (default) | Team |
+| --- | --- | --- |
+| Files in the project | None | `AGENTS.md`, `CLAUDE.md`, `.agents/` |
+| Rules | Given by the plugin's startup hook every session | Also in `AGENTS.md`, read by any agent |
+| Memory (profile, lessons, handoff, specs) | `~/.keelcode/projects/<project>/` on this computer | `.agents/project/` and `docs/specs/`, shared through git |
+| Who gets KeelCode | Everyone who installs the plugin | Everyone who clones the repo, even without the plugin, plus CI |
 
-If teammates use Codex, Gemini CLI or Cursor, they need the skills inside the project too. Run instead:
-`bash "${CLAUDE_PLUGIN_ROOT}/install.sh" --target . --hooks`
-This copies the skills to `.agents/skills/` and links them for Claude Code as well.
+`KEELCODE_HOME` moves the memory folder. `keelcode where` prints it.
 
-## Updating and removing
+## Switching
 
-- After the plugin updates, run step 3 again. It refreshes scripts and the managed blocks, and keeps the project notes.
-- To remove: `bash "${CLAUDE_PLUGIN_ROOT}/install.sh" --target . --uninstall`. The project notes are kept.
+- Zero-file → team: run the team-mode steps. The memory folder isn't copied automatically; move `profile.md` and `lessons.md` into `.agents/project/` if the user wants them shared.
+- Team → zero-file: `<keelcode> clean`. It copies `.agents/project/` and a configured `checks.sh` to the memory folder, then removes only the files KeelCode added (managed blocks, scripts, its `.gitignore` and `.gitattributes` lines). The user's code and docs, including `docs/specs/`, stay.
+
+## Updating
+
+Plugin users update the plugin; zero-file projects need nothing else. Team projects get their files refreshed by re-running the team-mode install, which keeps the project notes.

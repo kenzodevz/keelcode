@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0 — 2026-12-12
+- **Zero-file mode is the default for the Claude Code, Codex and Gemini CLI plugins: KeelCode adds no files to your project.** The startup hook now gives the core rules (read first, smallest change, failing test first, prove it, report honestly, never destroy) and the paths every session; the `keelcode` commands run from the plugin folder; and the project's memory (profile, lessons, handoff, recall, learning mode, checks, specs, benchmarks) lives in `~/.keelcode/projects/<project>/` (`KEELCODE_HOME` moves it). Skills, routing and guards work exactly as before. A test checks that `git status` stays clean through setup, verify, specs, handoff, learning mode and benchmarks.
+- **Team mode** keeps the old behaviour for teams that want the rules in the repo: say "set up KeelCode for my team", or use `install.sh` (still the way for Cursor, Copilot and other agents without plugin hooks).
+- **`keelcode clean`** moves an existing project to zero-file mode: it copies `.agents/project/` and a configured `checks.sh` to the memory folder, then removes only what KeelCode added (managed blocks, starter `AGENTS.md`/`CLAUDE.md`, scripts, its `.gitignore` and `.gitattributes` lines). Your own text, code and `docs/specs/` stay. **`keelcode where`** prints the memory folder.
+- `keelcode-setup` rewritten for the two modes; `keelcode status` shows the mode.
+- Breaking: plugin users no longer get `AGENTS.md` and `.agents/` in new projects. Teammates without the plugin need team mode to share the rules.
+- Tests: the past-chats fixtures now use dates relative to today instead of fixed November dates.
+
 ## 2.8.1 — 2026-12-04
 - **`scripts/release.sh`:** one command sets the version in all six places (three plugin manifests, `install.sh`, both AGENTS markers) and turns `## Unreleased` in the changelog into the dated version. `--check` reports any mismatch; the test suite runs it, so `install.sh` can no longer fall out of step.
 - **`CONTRIBUTING.md`:** a repository map and step-by-step checklists for adding a skill (files, four routing places, eval, docs), adding a `keelcode` command portably, changing a guard, and releasing.

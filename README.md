@@ -167,7 +167,7 @@ Task size decides how much of the cycle runs: a typo goes straight to implement-
 
 ### Claude Code plugin
 
-The skills and review agents install once into Claude Code and work in **every** project. Nothing is added to your projects until you ask.
+The skills and review agents install once into Claude Code and work in **every** project. **Nothing is ever added to your project folders** (zero-file mode).
 
 ```
 /plugin install keelcode --marketplace kenzodevz/keelcode
@@ -180,7 +180,9 @@ That one-step command needs Claude Code 2.1.275 or later. On older versions, use
 /plugin install keelcode@keelcode
 ```
 
-**Fully automatic.** A startup hook (`hooks/session-start.sh`) loads short routing rules into every Claude Code session: size the request, then run the matching `keelcode-` skills. So users write normal prompts and never type skill names. The rules are loaded again after `/clear` and after compaction, so they don't fade in long chats. In a project that isn't set up yet, Claude runs `keelcode-setup` before the first code change. That adds the per-project parts the plugin can't carry: `AGENTS.md`, `CLAUDE.md`, the helper scripts, project notes, `checks.sh` and the test-guard hook. To turn it off in one project, add an empty `.keelcode-off` file there.
+**Fully automatic.** A startup hook (`hooks/session-start.sh`) loads short routing rules into every Claude Code session: size the request, then run the matching `keelcode-` skills. So users write normal prompts and never type skill names. The rules are loaded again after `/clear` and after compaction, so they don't fade in long chats. The first time it meets a project, Claude runs `keelcode-setup`: it learns the project and saves what it learned (profile, lessons, checks, handoff notes, specs) in `~/.keelcode/projects/<project>/` on your computer, never in the project. The core rules come from the hook, and the `keelcode` commands run from the plugin's own folder. To turn it off in one project, add an empty `.keelcode-off` file there.
+
+**Zero-file or team mode.** Zero-file is the default. If you want KeelCode's files in the repo so teammates without the plugin and CI get the same rules, say *"set up KeelCode for my team"* (team mode: `AGENTS.md`, `CLAUDE.md` and an `.agents/` folder). Already have those files from an older version? `keelcode clean` moves the memory out and removes them. `keelcode where` shows the memory folder.
 
 Publishing your own fork? Replace `kenzodevz` with your GitHub user name in `.claude-plugin/plugin.json` and the commands above. Check the plugin with `claude plugin validate .`.
 
@@ -280,7 +282,7 @@ When new skills or fixes are added to this repository, update the copy your AI u
 | **Gemini CLI extension** | `gemini extensions update keelcode` (automatic if you installed with `--auto-update`) |
 | **Script install** (Cursor, Copilot, others) | `git -C ~/keelcode pull`, then run your install line again in each project |
 
-**Your projects refresh themselves.** With the plugins, the next time you open a project, the AI sees that KeelCode was updated and refreshes that project's KeelCode files (`AGENTS.md` block, helper scripts) on its own. Your notes, lessons, profile and code are always kept. Commit the refreshed files afterwards.
+**Nothing else to do.** In zero-file mode (the plugin default) the update is all there is. Projects in team mode refresh their KeelCode files on the next start; your notes, lessons, profile and code are always kept.
 
 ## Using KeelCode
 

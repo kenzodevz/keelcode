@@ -483,7 +483,10 @@ D=$(fresh)
 assert_grep /tmp/keelcode-hook.log "keelcode-tdd"
 assert_grep /tmp/keelcode-hook.log "keelcode-debug"
 assert_grep /tmp/keelcode-hook.log "never ask the user to type"
-assert_grep /tmp/keelcode-hook.log "not set up"
+assert_grep /tmp/keelcode-hook.log "new to KeelCode"
+assert_grep /tmp/keelcode-hook.log "writes nothing"
+assert_grep /tmp/keelcode-hook.log "Zero-file mode"
+assert_grep /tmp/keelcode-hook.log "Core rules"
 assert_grep /tmp/keelcode-hook.log "keelcode-setup"
 rm -rf "$D"
 
@@ -506,7 +509,7 @@ rm -rf "$D"
 
 t "hook-small"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 4500 ] && ok || no "hook context too big: $c chars"
+[ "$c" -le 5200 ] && ok || no "hook context too big: $c chars"
 
 # ---------- token saving (keelcode-lean) ----------
 t "keelcode-run-success-is-short"
@@ -570,7 +573,7 @@ ago 3 "$D/.agents/project/handoff.md"
 hook_out "$D" >/dev/null
 assert_nogrep /tmp/keelcode-hook.log "invoice export"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 4500 ] && ok || no "hook context too big with habits: $c chars"
+[ "$c" -le 5200 ] && ok || no "hook context too big with habits: $c chars"
 rm -rf "$D"
 
 t "core-token-habits"
@@ -749,17 +752,18 @@ fake_history() { # fake_history HOMEDIR PROJECTDIR : Claude Code + Codex style t
   local H=$1 P=$2
   mkdir -p "$H/.claude/projects/proj" "$H/.claude/projects/other" "$H/.codex/sessions/2026/11/30"
   python3 -I - "$H" "$P" <<'PY'
-import json, sys, os
+import json, sys, os, datetime
 H, P = sys.argv[1], sys.argv[2]
+D = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 def cc(sid, cwd, items):
     out = []
     for kind, val in items:
         if kind == "user":
-            out.append({"type": "user", "sessionId": sid, "cwd": cwd, "timestamp": "2026-11-30T10:00:00Z", "isSidechain": False, "message": {"role": "user", "content": val}})
+            out.append({"type": "user", "sessionId": sid, "cwd": cwd, "timestamp": D + "T10:00:00Z", "isSidechain": False, "message": {"role": "user", "content": val}})
         elif kind == "tool":
-            out.append({"type": "user", "sessionId": sid, "cwd": cwd, "timestamp": "2026-11-30T10:01:00Z", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": val}]}})
+            out.append({"type": "user", "sessionId": sid, "cwd": cwd, "timestamp": D + "T10:01:00Z", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": val}]}})
         elif kind == "side":
-            out.append({"type": "user", "sessionId": sid, "cwd": cwd, "isSidechain": True, "timestamp": "2026-11-30T10:02:00Z", "message": {"role": "user", "content": val}})
+            out.append({"type": "user", "sessionId": sid, "cwd": cwd, "isSidechain": True, "timestamp": D + "T10:02:00Z", "message": {"role": "user", "content": val}})
         else:
             out.append({"type": "assistant", "sessionId": sid, "cwd": cwd, "message": {"role": "assistant", "content": [{"type": "text", "text": val}]}})
     return "\n".join(json.dumps(o) for o in out) + "\n"
@@ -775,7 +779,7 @@ open(f"{H}/.claude/projects/proj/s1.jsonl", "w").write(cc("s1", P, [
 open(f"{H}/.claude/projects/proj/current.jsonl", "w").write(cc("current", P, [("user", "no, this is the running session")]))
 open(f"{H}/.claude/projects/other/s2.jsonl", "w").write(cc("s2", "/some/other/project", [("user", "no, wrong project correction")]))
 codex = [
-    {"type": "session_meta", "payload": {"id": "c1", "cwd": P, "timestamp": "2026-11-29T09:00:00Z"}},
+    {"type": "session_meta", "payload": {"id": "c1", "cwd": P, "timestamp": D + "T09:00:00Z"}},
     {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Fix the login redirect"}]}},
     {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "that's not what I asked, keep the old URL"}]}},
     {"type": "response_item", "payload": {"type": "function_call_output", "output": "BLOCKED a.test.ts:3 skips a test"}},
@@ -853,7 +857,7 @@ blk=$(sed -n '/<!-- keelcode:begin/,/<!-- keelcode:end -->/p' "$ROOT/template/AG
 [ "$blk" -le 70 ] && ok || no "small block grew past 70 lines: $blk"
 assert_file "$ROOT/evals/vague-prompt-is-understood/prompt.md"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 4500 ] && ok || no "base hook context too big: $c chars"
+[ "$c" -le 5200 ] && ok || no "base hook context too big: $c chars"
 
 # ---------- upgrade from the pre-KeelCode "ae-" naming ----------
 t "upgrade-from-ae"
@@ -944,7 +948,8 @@ t "status-fresh"
 R=$(gitrepo); inst --target "$R" --plugin
 [ "$(ae_rc "$R" status)" = 0 ] && ok || no "status failed"
 for s in "Set up: yes" "Project profile: not yet" "Checks: not configured" "Learning mode: OFF" "Lessons: 0" "Last check: never" "Next step"; do assert_grep /tmp/keelcode-cli.log "$s"; done
-assert_grep /tmp/keelcode-cli.log "keelcode-discover"
+assert_grep /tmp/keelcode-cli.log "keelcode-setup"
+assert_grep /tmp/keelcode-cli.log "Mode: team"
 rm -rf "$R"
 
 t "status-after-work"
@@ -1027,7 +1032,7 @@ assert_grep "$ROOT/skills/keelcode-workflow/SKILL.md" "keelcode-optimize"
 assert_grep "$ROOT/skills/keelcode-harden/SKILL.md" "keelcode-optimize"
 assert_file "$ROOT/evals/optimize-measures-before-and-after/prompt.md"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 4500 ] && ok || no "base hook context too big: $c chars"
+[ "$c" -le 5200 ] && ok || no "base hook context too big: $c chars"
 
 # ---------- git & version-control safety ----------
 SAFE="$SCRIPTS/git-safety.sh"
@@ -1114,7 +1119,7 @@ assert_file "$ROOT/evals/commit-request-keeps-secrets-out/prompt.md"
 blk=$(sed -n '/<!-- keelcode:begin/,/<!-- keelcode:end -->/p' "$ROOT/template/AGENTS.small.md" | wc -l | tr -d ' ')
 [ "$blk" -le 70 ] && ok || no "small block grew past 70 lines: $blk"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 4500 ] && ok || no "base hook context too big: $c chars"
+[ "$c" -le 5200 ] && ok || no "base hook context too big: $c chars"
 
 # ---------- Windows and multi-agent compatibility ----------
 t "line-endings"
@@ -1393,6 +1398,71 @@ t "contributing-guide"
 assert_file "$ROOT/CONTRIBUTING.md"
 for s in "scripts/release.sh" "session-start.sh" "AGENTS.small.md" "validate-skills" "evals/" "tests/run.sh" "Quick card"; do assert_grep "$ROOT/CONTRIBUTING.md" "$s"; done
 assert_grep "$ROOT/README.md" "CONTRIBUTING.md"
+
+# ---------- zero-file mode ----------
+t "zero-file-mode"
+R=$(gitrepo); KH=$(mktemp -d)
+printf '{ "name": "shop", "scripts": { "test": "node --test" } }\n' > "$R/package.json"
+git -C "$R" add -A; git -C "$R" commit -qm pkg --no-verify
+PK="$ROOT/template/.agents/scripts/keelcode"
+zk() { (cd "$R" && KEELCODE_HOME="$KH" bash "$PK" "$@" >/tmp/keelcode-cli.log 2>&1); echo $?; }
+clean_tree() { [ -z "$(git -C "$R" status --porcelain)" ] && ok || no "project changed in zero-file mode: $(git -C "$R" status --porcelain | head -5)"; }
+# the hook writes nothing and points at the memory folder
+echo '{}' | KEELCODE_HOME="$KH" CLAUDE_PROJECT_DIR="$R" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" > /tmp/keelcode-hook.log 2>&1
+assert_grep /tmp/keelcode-hook.log "Zero-file mode"
+assert_grep /tmp/keelcode-hook.log "$KH/projects/"
+assert_grep /tmp/keelcode-hook.log "template/.agents/scripts/keelcode"
+assert_grep /tmp/keelcode-hook.log "keelcode-setup"
+clean_tree
+# setup: discover --write keeps everything outside the project
+[ "$(zk discover --write)" = 0 ] && ok || no "discover failed: $(tail -3 /tmp/keelcode-cli.log)"
+MEM=$( (cd "$R" && KEELCODE_HOME="$KH" bash "$PK" where) )
+case "$MEM" in "$KH"/projects/*) ok ;; *) no "memory folder should be under KEELCODE_HOME: $MEM" ;; esac
+for f in facts.md profile.md lessons.md; do assert_file "$MEM/project/$f"; done
+assert_grep /tmp/keelcode-cli.log "Memory folder"
+clean_tree
+# status, verify, spec, handoff, learn, bench all use the memory folder
+[ "$(zk status)" = 0 ] && ok || no "status failed"
+assert_grep /tmp/keelcode-cli.log "Mode: zero-file"
+assert_grep /tmp/keelcode-cli.log "Set up: yes"
+zk verify >/dev/null; assert_file "$MEM/recipes/checks.sh"; assert_file "$MEM/project/last-verify.txt"
+[ "$(zk spec new A1 dark-mode "Dark mode")" = 0 ] && ok || no "spec new failed: $(cat /tmp/keelcode-cli.log)"
+assert_file "$MEM/specs/A1-dark-mode/spec.md"
+zk handoff >/dev/null; zk learn on >/dev/null
+assert_file "$MEM/project/learning-mode"
+zk bench --name t -- true >/dev/null
+clean_tree
+assert_nofile "$R/AGENTS.md"; assert_nofile "$R/.agents"; assert_nofile "$R/.gitignore"; assert_nofile "$R/docs"
+# once the profile is real, the hook says "set up" and carries lessons and learning mode from the memory folder
+printf 'REAL\n' > "$MEM/project/profile.md"
+printf '# Lessons\n\n## Rules\n\n- Prefer small functions — because review — 2026-12-01\n' > "$MEM/project/lessons.md"
+echo '{}' | KEELCODE_HOME="$KH" CLAUDE_PROJECT_DIR="$R" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" > /tmp/keelcode-hook.log 2>&1
+assert_grep /tmp/keelcode-hook.log "Project status: set up"
+assert_grep /tmp/keelcode-hook.log "Prefer small functions"
+assert_grep /tmp/keelcode-hook.log "Learning mode is ON"
+assert_nogrep /tmp/keelcode-hook.log "KeelCode was updated"
+clean_tree
+# a project that already uses docs/specs keeps its specs there
+mkdir -p "$R/docs/specs"; zk spec new B2 export "Export" >/dev/null; assert_file "$R/docs/specs/B2-export/spec.md"
+rm -rf "$R" "$KH"
+
+t "zero-file-clean"
+R=$(gitrepo); KH=$(mktemp -d); inst --target "$R" --plugin
+printf 'My stack notes\n' > "$R/.agents/project/profile.md"
+printf '# Notes\nkeep me\n' > "$R/README.md"
+git -C "$R" add -A; git -C "$R" commit -qm keel --no-verify
+(cd "$R" && KEELCODE_HOME="$KH" bash "$ROOT/template/.agents/scripts/keelcode" clean >/tmp/keelcode-cli.log 2>&1) && ok || no "clean failed: $(cat /tmp/keelcode-cli.log)"
+MEM=$( (cd "$R" && KEELCODE_HOME="$KH" bash "$ROOT/template/.agents/scripts/keelcode" where) )
+assert_grep "$MEM/project/profile.md" "My stack notes"
+for f in AGENTS.md CLAUDE.md .agents .gitattributes .gitignore; do assert_nofile "$R/$f"; done
+assert_grep "$R/README.md" "keep me"
+(cd "$R" && KEELCODE_HOME="$KH" bash "$ROOT/template/.agents/scripts/keelcode" clean >/tmp/keelcode-cli.log 2>&1)
+assert_grep /tmp/keelcode-cli.log "Nothing to clean"
+# a project's own AGENTS.md text survives clean
+R2=$(gitrepo); printf '# Our rules\nUse tabs.\n' > "$R2/AGENTS.md"; inst --target "$R2" --plugin
+(cd "$R2" && KEELCODE_HOME="$KH" bash "$ROOT/template/.agents/scripts/keelcode" clean >/dev/null 2>&1)
+assert_grep "$R2/AGENTS.md" "Use tabs."; assert_nogrep "$R2/AGENTS.md" "keelcode:begin"
+rm -rf "$R" "$R2" "$KH"
 
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]

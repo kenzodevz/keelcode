@@ -5,6 +5,7 @@ How to change KeelCode without breaking it. Every change follows the same loop: 
 ## Contents
 
 - [Repository map](#repository-map)
+- [Two modes](#two-modes)
 - [Add a new skill](#add-a-new-skill)
 - [Change an existing skill](#change-an-existing-skill)
 - [Add a `keelcode` command](#add-a-keelcode-command)
@@ -18,7 +19,7 @@ How to change KeelCode without breaking it. Every change follows the same loop: 
 | --- | --- |
 | `skills/keelcode-*/SKILL.md` | The skills. The installer copies them into projects; the plugins load them from here. `keelcode-setup` is plugin-only. |
 | `skills/keelcode-*/references/` | Longer material a skill links to. Loaded only when needed, so it costs no tokens up front. |
-| `hooks/session-start.sh` | Startup hook for Claude Code, Codex and Gemini CLI. Holds the routing rules that pick skills automatically. |
+| `hooks/session-start.sh` | Startup hook for Claude Code, Codex and Gemini CLI. Holds the routing rules that pick skills automatically, and in zero-file mode the core rules and the memory-folder paths. |
 | `hooks/git-guard.sh` | Stops destructive git and database commands before they run. |
 | `hooks/hooks.json` | One hook file shared by all three agents. |
 | `template/AGENTS.md`, `template/AGENTS.small.md` | The rules block installed into each project (standard and small-model tiers). Also hold routing. |
@@ -31,6 +32,13 @@ How to change KeelCode without breaking it. Every change follows the same loop: 
 | `tests/run.sh` | The test suite. |
 | `scripts/release.sh` | Sets the version everywhere and dates the changelog. |
 | `.claude-plugin/`, `.codex-plugin/`, `gemini-extension.json` | Plugin manifests for each agent. |
+
+## Two modes
+
+- **Zero-file (plugin default):** nothing is written to the user's project. The hook gives the rules and paths; `keelcode` runs from the plugin folder; memory, checks and specs live in `~/.keelcode/projects/<project>/` (`$KEELCODE_HOME`).
+- **Team:** `install.sh` (or "set up KeelCode for my team") puts `AGENTS.md`, `CLAUDE.md` and `.agents/` in the repo.
+
+Skills keep writing paths like `.agents/project/lessons.md`; in zero-file mode the hook tells the agent they mean the memory folder. Any new `keelcode` command that writes data must use `$AGENTS_DIR`, never a path inside the project, and the `zero-file-mode` test must stay green (`git status` clean).
 
 ## Add a new skill
 
