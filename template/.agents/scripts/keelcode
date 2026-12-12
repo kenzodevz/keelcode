@@ -802,15 +802,15 @@ migration_check() {
 # ---------------------------------------------------------------- scale
 # Times a command at growing input sizes and estimates its growth rate (Big O) from the
 # slope of log(time) against log(n). The command must do work of size n; write {n} where n goes.
-median_ms() { # median_ms RUNS CMD... -> prints the median wall time in ms, or fails
+median_ms() { # median_ms RUNS CMD... -> prints the fastest wall time in ms (noise only adds time), or fails
   local runs=$1 i t0 t1 times=""; shift
   for i in $(seq 1 "$runs"); do
     t0=$(now_ms); "$@" >/dev/null 2>"$SCALE_ERR" || return 1; t1=$(now_ms)
     times="$times$((t1 - t0))
 "
-    [ $((t1 - t0)) -lt "${SCALE_BUDGET:-999999}" ] || break   # one slow run is enough
+    [ $((t1 - t0)) -lt $(( ${SCALE_BUDGET:-333333} * 3 )) ] || break   # one very slow run is enough
   done
-  printf '%s' "$times" | sort -n | awk '{ a[NR] = $1 } END { print a[int((NR + 1) / 2)] }'
+  printf '%s' "$times" | sort -n | head -n 1
 }
 scale() {
   local start=1000 sizes="" budget=2000 runs=3 maxn=10
@@ -834,7 +834,7 @@ scale() {
   with_n() { local n=$1 x; shift; local out=(); for x in "$@"; do out+=("${x//\{n\}/$n}"); done; median_ms "$runs" "${out[@]}"; }
   local base t n list="" count=0 prev=""
   base=$(with_n 1 "$@") || base=0
-  echo "Scaling: $* (median of $runs runs; start-up ${base} ms subtracted)"
+  echo "Scaling: $* (fastest of $runs runs; start-up ${base} ms subtracted)"
   if [ -n "$sizes" ]; then set -- "$@"; for n in $(printf '%s' "$sizes" | tr ',' ' '); do
       case "$n" in ''|*[!0-9]*) echo "keelcode scale: --sizes must be numbers separated by commas" >&2; rm -f "$SCALE_ERR"; exit 2 ;; esac
       t=$(with_n "$n" "$@") || { echo "keelcode scale: the command failed at n=$n:"; tail -n 15 "$SCALE_ERR"; rm -f "$SCALE_ERR"; return 1; }
@@ -868,7 +868,7 @@ scale() {
       if (s < 0.3) g = "O(1) or O(log n)"
       else if (s < 0.8) g = "sublinear, like O(√n)"
       else if (s < 1.35) g = "O(n) or O(n log n)"
-      else if (s < 1.7) g = "between O(n log n) and O(n²)"
+      else if (s < 1.6) g = "between O(n log n) and O(n²)"
       else if (s < 2.5) g = "O(n²)"
       else if (s < 3.5) g = "O(n³)"
       else g = "faster than O(n³): maybe exponential"

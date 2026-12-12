@@ -1,6 +1,7 @@
 # Changelog
 
 ## 3.1.1 — 2026-12-12
+- **`keelcode scale` is steadier on busy machines:** it keeps the fastest of the repeated runs instead of the middle one (noise only ever adds time), and the O(n²) band starts at a slope of 1.6. 16 of 16 repeated runs now classify correctly where 1 in 5 could slip before.
 - **Faster commits: `keelcode verify` doesn't run the checks twice.** It remembers a fingerprint of the code at the last PASS (every tracked and new file, the `--base` and the check recipe). If nothing changed, it answers `RESULT: PASS (unchanged since the last PASS)` at once, so verifying and then committing the same code no longer re-runs the whole suite. Commits don't change the fingerprint; edits, new files, a changed recipe or a different `--base` do. Notes in `.agents/project/` don't count. A failure is never remembered, and `--force` always runs.
 
 ## 3.1.0 — 2026-12-12

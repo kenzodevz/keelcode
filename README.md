@@ -388,7 +388,7 @@ Then it measures, instead of guessing (real output for a nested loop):
 
 ```text
 $ bash .agents/scripts/keelcode scale --start 150 -- python3 q.py {n}
-Scaling: python3 q.py {n} (median of 3 runs; start-up 13 ms subtracted)
+Scaling: python3 q.py {n} (fastest of 3 runs; start-up 13 ms subtracted)
   …
   n=1200           75 ms
   n=2400          265 ms
