@@ -63,7 +63,7 @@ These AIs have no plugin hooks, so this way adds KeelCode's files (`AGENTS.md`, 
 
 **3. Open your AI in the project and type (first time only):**
 ```
-Run the keelcode-discover skill, then the keelcode-verify skill.
+Run the keelcode-setup skill, then the keelcode-verify skill.
 ```
 
 Then just ask for what you want in normal words, as below.

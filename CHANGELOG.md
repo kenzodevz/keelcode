@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0 — 2026-12-12
+- **About half the tokens per session and about 80% fewer per task.** Measured: every session (startup rules + skill descriptions) went from ~2,650 to ~1,380 tokens; the four skills a feature task loads (workflow, tdd, verify, git) from ~10,100 to ~1,780 tokens.
+- **Quick-card-only skills.** Every `SKILL.md` now holds just its steps; the reasons, examples and checklists moved to `references/guide.md`, which the agent opens only when a step is unclear. The test-first rule and "I understand:" stay in the cards.
+- **21 → 16 skills.** Merged as reference files: `keelcode-discover` into `keelcode-setup`, `keelcode-harden` into `keelcode-review` (hardening pass), `keelcode-spike` into `keelcode-plan`, `keelcode-lean` and `keelcode-document` into `keelcode-workflow`. Routing, AGENTS templates, docs and examples follow; the installer removes the old skills from team-mode projects.
+- **Shorter descriptions** (5,694 → 2,380 characters for all skills) and a **tighter startup text** (4,919 → 3,145 characters) with the same rules and routes.
+- **`token-budget` test** keeps it that way: startup ≤ 3,600 characters, each `SKILL.md` ≤ 3,000, each description ≤ 200, all descriptions ≤ 2,800.
+
 ## 3.0.0 — 2026-12-12
 - **Zero-file mode is the default for the Claude Code, Codex and Gemini CLI plugins: KeelCode adds no files to your project.** The startup hook now gives the core rules (read first, smallest change, failing test first, prove it, report honestly, never destroy) and the paths every session; the `keelcode` commands run from the plugin folder; and the project's memory (profile, lessons, handoff, recall, learning mode, checks, specs, benchmarks) lives in `~/.keelcode/projects/<project>/` (`KEELCODE_HOME` moves it). Skills, routing and guards work exactly as before. A test checks that `git status` stays clean through setup, verify, specs, handoff, learning mode and benchmarks.
 - **Team mode** keeps the old behaviour for teams that want the rules in the repo: say "set up KeelCode for my team", or use `install.sh` (still the way for Cursor, Copilot and other agents without plugin hooks).

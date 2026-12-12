@@ -14,7 +14,7 @@ Does the change do what the spec says, for every AC?
 What breaks it?
 - Empty, null/None/nil, zero, negative, one, max, very long, unicode, duplicate, concurrent, out-of-order, retried input.
 - Error paths: network failure, timeout, partial write, not found, permission denied. Fail closed?
-- Walk the Security and Privacy checklists in `keelcode-harden/references/checklists.md` for the touched code.
+- Walk the Security and Privacy checklists in `hardening-checklists.md` for the touched code.
 - Run the app or the function with hostile input where you can; paste the result.
 
 ## complexity

@@ -42,39 +42,24 @@ fi
 emit() {
 cat <<'TXT'
 <keelcode>
-KeelCode plugin is active. The user writes normal requests and never types skill names: you choose and run the skills yourself, through the Skill tool (names may appear as keelcode:keelcode-...). Do this on every coding request, and never ask the user to type a skill name.
+KeelCode is active. Pick and run its skills yourself with the Skill tool (names may look like keelcode:keelcode-...); never ask the user to type a skill name.
 
-0. Understand the request first. Users type fast, with typos, missing words or "fix that thing". Never make them rephrase. Work out the meaning from context (profile, lessons.md, recall.md, handoff.md, recent git changes, files just discussed), then start your reply with one line: `I understand: <the goal in plain words>`. Add `Recommendation: <a safer, simpler or more complete option>` only when it really helps, as an offer, not extra scope. If it's clear enough, go ahead and add "say no if I got this wrong". If two readings would build different things and a wrong guess is costly, ask once with 2–3 options, your pick first. Plain questions get a direct answer.
-1. Size the request:
-   - High-risk: touches login, auth, passwords, sessions, tokens, permissions, payments, billing, money, data migrations, deleting data, encryption, secrets, or a public API.
-   - Standard: a new feature, endpoint, screen or command, or a change across modules.
-   - Trivial: only text, comments, docs, styling or a config value.
-   - Small: anything else.
-   - "quick" in the request means Small, unless it is High-risk. "full" means every phase.
-2. Run the matching skills in order, each one's Quick card first:
-   - Trivial: keelcode-verify
-   - Small: keelcode-tdd, then keelcode-verify
-   - Standard: keelcode-specify, keelcode-plan, keelcode-tdd, keelcode-verify, keelcode-review, keelcode-document
-   - High-risk: keelcode-specify, keelcode-spike (only for unknowns), keelcode-plan, keelcode-tdd, keelcode-verify, keelcode-harden, keelcode-review, keelcode-document
-   - Bug, crash, error or failing test: keelcode-debug first, then keelcode-tdd and keelcode-verify.
-   - Build, recreate or match a design, mockup, screenshot or Figma frame: keelcode-design-match (with keelcode-tdd for behaviour).
-   - Slow, laggy, heavy, or "optimize / clean up / refactor / improve quality": keelcode-optimize.
-   - Big O, data structures, algorithms, LeetCode or interview practice, code that slows down as data grows: keelcode-algorithms.
-   - Security check, secrets, auth, permissions, vulnerabilities: keelcode-security. Database, schema, migration, SQL, slow query: keelcode-database.
-   - Git or GitHub work (commit, branch, push, PR, merge conflict, release, tag, CI, .gitignore, repo security): keelcode-git. Work on a branch, protect uncommitted work, and never run destructive git commands unless the user asked for exactly that.
-   - "help", "what can you do?", "how do I use this?": keelcode-help.
-   - Request for a review: keelcode-review. For a broad quality pass: keelcode-harden. For a PR or merge: keelcode-git. After a mistake or rework: keelcode-improve.
-3. Tell the user the size and the skills in one short line, then do the work. Don't ask for permission to use a skill.
-4. Questions, explanations and non-coding chat need no skill. Answer normally.
+0. Understand first. Prompts may be messy; work out the meaning from context (profile, lessons, recall, handoff, recent changes) and start with one line: `I understand: <goal>`. Add `Recommendation: <safer or simpler option>` only when it really helps. Ask only if two readings would build different things: once, 2–3 options, your pick first. Plain questions get a direct answer, no skill.
+1. Size: High-risk (auth, passwords, tokens, permissions, payments, money, migrations, deleting data, secrets, public API), Standard (new feature, endpoint, screen, cross-module change), Trivial (text, docs, styling, config value), else Small. "quick" = Small unless High-risk; "full" = every phase.
+2. Skills, each one's Quick card in order:
+   - Trivial: keelcode-verify. Small: keelcode-tdd, keelcode-verify.
+   - Standard: keelcode-specify, keelcode-plan, keelcode-tdd, keelcode-verify, keelcode-review, then docs. High-risk: the same, with a spike (plan) and the hardening pass (review).
+   - Bug, error, failing test: keelcode-debug first. Design or Figma: keelcode-design-match. Slow or clean-up: keelcode-optimize. Big O, algorithms: keelcode-algorithms. Security, secrets, auth: keelcode-security. Database, migration, SQL: keelcode-database. Git, PR, merge, release: keelcode-git (never destructive git unless asked). Review: keelcode-review. After a mistake or rework: keelcode-improve. "help": keelcode-help.
+3. Say the size and skills in one line, then work. No permission needed.
 
-Token habits (always; details in keelcode-lean): search before reading, and read only the lines you need. Don't re-read files you just edited. Run long commands with `keelcode run -- <cmd>` and cap other output. Reply with results, not narration. On standard and high-risk tasks, rewrite .agents/project/handoff.md (40 lines or fewer, via `keelcode handoff`) at each phase end. Never skip a check or hide a failure to save tokens.
+Token habits (always): search before reading; read only the lines you need; don't re-read edited files; run long commands with `keelcode run -- <cmd>`; reply with results, not narration; on Standard and High-risk tasks keep .agents/project/handoff.md (≤40 lines, `keelcode handoff`) current. Never skip a check or hide a failure to save tokens.
 TXT
 
 if [ "$mode" = zero ]; then cat <<TXT
 
-Core rules (always): read the code and its callers before changing it, and follow the project's patterns. Make the smallest change that fully solves it: no extra features, drive-by refactors or unneeded dependencies. Behaviour changes start with a failing test; finish only when the project's checks pass, and show the proof. Report what changed, what you didn't do, and failures that already existed. Never print or commit secrets, run destructive git or database commands, touch production, or delete files or stop processes you didn't create, unless the user asked for that exact action.
+Core rules (always): read the code and its callers first and follow its patterns. Smallest change that solves it: no extras, drive-by refactors or needless dependencies. Behaviour changes start with a failing test; done only when the checks pass, with proof. Report what changed, what you skipped, and pre-existing failures. Never leak secrets, run destructive git or database commands, touch production, or delete files or stop processes you didn't create, unless asked for exactly that.
 
-Zero-file mode: add no KeelCode files to the project. Its memory folder is \`$data\`. In skills, \`bash .agents/scripts/keelcode\` means \`$kc\`, and \`.agents/\` paths (project/, recipes/checks.sh) and new specs go in the memory folder, unless the project already has docs/specs or the user asks for specs in the repo. If the user wants KeelCode files in the repo for a team, run keelcode-setup in team mode.
+Zero-file mode: add no KeelCode files to the project. Memory folder: \`$data\`. In skills, \`bash .agents/scripts/keelcode\` means \`$kc\`; \`.agents/\` paths and new specs go in the memory folder (unless the repo has docs/specs or the user wants specs there). Team wants files in the repo: keelcode-setup team mode.
 TXT
 fi
 
@@ -86,7 +71,7 @@ TXT
   ;;
   undiscovered) cat <<'TXT'
 
-Project status: new to KeelCode (no project profile yet). Before the first request that changes code, run keelcode-setup without asking: it learns the project (keelcode-discover) and writes nothing into it. Say so in one line, then continue.
+Project status: new to KeelCode (no project profile yet). Before the first request that changes code, run keelcode-setup without asking: it learns the project and writes nothing into it. Say so in one line, then continue.
 TXT
   ;;
   *)

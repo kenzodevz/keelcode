@@ -12,7 +12,7 @@ git clone <this repo> ~/keelcode
 ## First prompt
 
 ```
-Run keelcode-discover on this repo, then tell me the three riskiest gaps.
+Run keelcode-setup on this repo, then tell me the three riskiest gaps.
 ```
 
 ## Discovery result
@@ -34,7 +34,7 @@ The profile records the gaps as facts. The agent does **not** add PHPStan or CI 
 1. The project has PHPUnit via Laravel but zero tests. The first task is a tiny, separate change: confirm `php artisan test` runs (it does; 0 tests).
 2. **Characterization test first** for current behaviour around the change (`CouponTest::test_exact_code_applies_discount`), green against today's code. This pins what must not break.
 3. RED: `test_lowercase_code_applies_discount` fails with `expected 10.00, got 0.00`.
-4. GREEN: normalise with `Str::upper()` in `CouponRepository::findByCode`, the one place codes are looked up (found by `keelcode-discover`'s map, confirmed by grep).
+4. GREEN: normalise with `Str::upper()` in `CouponRepository::findByCode`, the one place codes are looked up (found by `keelcode-setup`'s map, confirmed by grep).
 5. Verify: `php artisan test` → 2 passed. No typecheck exists → reported as `n/a` with the gap, not silently skipped.
 
 ## Improve

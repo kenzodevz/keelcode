@@ -1,11 +1,8 @@
----
-name: keelcode-spike
-description: Prove or kill one risky assumption with throwaway code before a plan rests on it. Use when a plan depends on something this codebase has not done yet, such as a new library, external API, platform behaviour, or an approach nobody is sure works.
----
+# Spike: answer one question before planning
 
-# Spike
+(Formerly the keelcode-spike skill.)
 
-## Quick card
+## Steps
 
 1. Write 3 lines: **Question** (one thing that must be true), **Pass** (what you will see if yes), **Fail means** (what changes in the plan).
 2. Search the repo first. Already answered? Report the file and line. Stop.
@@ -17,8 +14,6 @@ description: Prove or kill one risky assumption with throwaway code before a pla
 
 Time limit: 30 minutes.
 Never: use production, real accounts or real payments; copy spike code into the build.
-
-The rest of this file explains each step. Read the part you need when a step is unclear.
 
 A spike answers one question with throwaway code. It proves or kills an approach before the build plan rests on it.
 

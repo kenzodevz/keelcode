@@ -25,7 +25,7 @@ D=$(fresh); inst --target "$D" --agents all || no "installer exit $?"
 assert_file "$D/AGENTS.md"
 assert_count "$D/AGENTS.md" "<!-- keelcode:begin" 1
 assert_grep "$D/AGENTS.md" "## Project notes"
-[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "20" ] && ok || no "expected 20 skills"
+[ "$(ls -d "$D"/.agents/skills/keelcode-* | wc -l | tr -d ' ')" = "15" ] && ok || no "expected 15 skills"
 sh "$D/.agents/scripts/validate-skills.sh" >/dev/null && ok || no "installed skills invalid"
 assert_file "$D/.agents/project/profile.md"
 assert_file "$D/.agents/project/lessons.md"
@@ -438,7 +438,7 @@ rm -rf "$D"
 t "plugin-layout"
 assert_file "$ROOT/.claude-plugin/plugin.json"
 assert_file "$ROOT/.claude-plugin/marketplace.json"
-[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "21" ] && ok || no "expected 20 skills + keelcode-setup in skills/"
+[ "$(ls -d "$ROOT"/skills/keelcode-* | wc -l | tr -d ' ')" = "16" ] && ok || no "expected 15 skills + keelcode-setup in skills/"
 [ "$(ls "$ROOT"/agents/keelcode-review-*.md | wc -l | tr -d ' ')" = "5" ] && ok || no "expected 5 agents in agents/"
 assert_nofile "$ROOT/template/.agents/skills"
 sh "$ROOT/template/.agents/scripts/validate-skills.sh" "$ROOT/skills" >/dev/null && ok || no "plugin skills invalid"
@@ -494,7 +494,7 @@ t "hook-set-up-project"
 D=$(fresh); inst --target "$D" --plugin
 hook_out "$D" >/dev/null
 assert_nogrep /tmp/keelcode-hook.log "not set up"
-assert_grep /tmp/keelcode-hook.log "keelcode-discover"
+assert_grep /tmp/keelcode-hook.log "keelcode-setup"
 printf 'REAL PROFILE\n' > "$D/.agents/project/profile.md"
 hook_out "$D" >/dev/null
 assert_nogrep /tmp/keelcode-hook.log "PLACEHOLDER"
@@ -509,7 +509,7 @@ rm -rf "$D"
 
 t "hook-small"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 5200 ] && ok || no "hook context too big: $c chars"
+[ "$c" -le 4000 ] && ok || no "hook context too big: $c chars"
 
 # ---------- token saving (keelcode-lean) ----------
 t "keelcode-run-success-is-short"
@@ -573,13 +573,13 @@ ago 3 "$D/.agents/project/handoff.md"
 hook_out "$D" >/dev/null
 assert_nogrep /tmp/keelcode-hook.log "invoice export"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 5200 ] && ok || no "hook context too big with habits: $c chars"
+[ "$c" -le 4000 ] && ok || no "hook context too big with habits: $c chars"
 rm -rf "$D"
 
 t "core-token-habits"
 assert_grep "$ROOT/template/AGENTS.md" "### Token habits"
 assert_grep "$ROOT/template/AGENTS.small.md" "### Token habits"
-assert_file "$ROOT/skills/keelcode-lean/SKILL.md"
+assert_file "$ROOT/skills/keelcode-workflow/references/token-habits.md"
 
 # ---------- design match ----------
 img() { # img OUT W H [box x0 y0 x1 y1 r g b] [noise N]
@@ -857,7 +857,7 @@ blk=$(sed -n '/<!-- keelcode:begin/,/<!-- keelcode:end -->/p' "$ROOT/template/AG
 [ "$blk" -le 70 ] && ok || no "small block grew past 70 lines: $blk"
 assert_file "$ROOT/evals/vague-prompt-is-understood/prompt.md"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 5200 ] && ok || no "base hook context too big: $c chars"
+[ "$c" -le 4000 ] && ok || no "base hook context too big: $c chars"
 
 # ---------- upgrade from the pre-KeelCode "ae-" naming ----------
 t "upgrade-from-ae"
@@ -1029,10 +1029,10 @@ assert_grep "$ROOT/hooks/session-start.sh" "keelcode-optimize"
 assert_grep "$ROOT/template/AGENTS.md" "keelcode-optimize"
 assert_grep "$ROOT/template/AGENTS.small.md" "keelcode-optimize"
 assert_grep "$ROOT/skills/keelcode-workflow/SKILL.md" "keelcode-optimize"
-assert_grep "$ROOT/skills/keelcode-harden/SKILL.md" "keelcode-optimize"
+assert_grep "$ROOT/skills/keelcode-review/references/hardening.md" "keelcode-optimize"
 assert_file "$ROOT/evals/optimize-measures-before-and-after/prompt.md"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 5200 ] && ok || no "base hook context too big: $c chars"
+[ "$c" -le 4000 ] && ok || no "base hook context too big: $c chars"
 
 # ---------- git & version-control safety ----------
 SAFE="$SCRIPTS/git-safety.sh"
@@ -1119,7 +1119,7 @@ assert_file "$ROOT/evals/commit-request-keeps-secrets-out/prompt.md"
 blk=$(sed -n '/<!-- keelcode:begin/,/<!-- keelcode:end -->/p' "$ROOT/template/AGENTS.small.md" | wc -l | tr -d ' ')
 [ "$blk" -le 70 ] && ok || no "small block grew past 70 lines: $blk"
 c=$(CLAUDE_PROJECT_DIR=/nonexistent CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" </dev/null | wc -c | tr -d ' ')
-[ "$c" -le 5200 ] && ok || no "base hook context too big: $c chars"
+[ "$c" -le 4000 ] && ok || no "base hook context too big: $c chars"
 
 # ---------- Windows and multi-agent compatibility ----------
 t "line-endings"
@@ -1245,7 +1245,7 @@ assert_file "$ROOT/skills/keelcode-security/references/threat-model.md"
 assert_grep "$ROOT/hooks/session-start.sh" "keelcode-security"
 assert_grep "$ROOT/template/AGENTS.md" "keelcode-security"
 assert_grep "$ROOT/template/AGENTS.small.md" "keelcode-security"
-assert_grep "$ROOT/skills/keelcode-harden/SKILL.md" "keelcode-security"
+assert_grep "$ROOT/skills/keelcode-review/references/hardening.md" "keelcode-security"
 assert_file "$ROOT/evals/security-audit-finds-hardcoded-secret/prompt.md"
 
 # ---------- database ----------
@@ -1359,7 +1359,7 @@ t "algorithms-skill-routing"
 assert_file "$ROOT/skills/keelcode-algorithms/SKILL.md"
 assert_file "$ROOT/skills/keelcode-algorithms/references/patterns.md"
 assert_file "$ROOT/skills/keelcode-algorithms/references/complexity.md"
-for f in "$ROOT/hooks/session-start.sh" "$ROOT/template/AGENTS.md" "$ROOT/template/AGENTS.small.md" "$ROOT/skills/keelcode-workflow/SKILL.md" "$ROOT/skills/keelcode-optimize/SKILL.md" "$ROOT/skills/keelcode-help/SKILL.md" "$ROOT/README.md"; do assert_grep "$f" "keelcode-algorithms"; done
+for f in "$ROOT/hooks/session-start.sh" "$ROOT/template/AGENTS.md" "$ROOT/template/AGENTS.small.md" "$ROOT/skills/keelcode-workflow/SKILL.md" "$ROOT/skills/keelcode-optimize/SKILL.md" "$ROOT/skills/keelcode-help/references/guide.md" "$ROOT/README.md"; do assert_grep "$f" "keelcode-algorithms"; done
 assert_grep "$ROOT/skills/keelcode-algorithms/SKILL.md" "keelcode scale"
 assert_grep "$ROOT/skills/keelcode-algorithms/SKILL.md" "brute"
 assert_file "$ROOT/evals/algorithms-improves-big-o/prompt.md"
@@ -1463,6 +1463,16 @@ R2=$(gitrepo); printf '# Our rules\nUse tabs.\n' > "$R2/AGENTS.md"; inst --targe
 (cd "$R2" && KEELCODE_HOME="$KH" bash "$ROOT/template/.agents/scripts/keelcode" clean >/dev/null 2>&1)
 assert_grep "$R2/AGENTS.md" "Use tabs."; assert_nogrep "$R2/AGENTS.md" "keelcode:begin"
 rm -rf "$R" "$R2" "$KH"
+
+t "token-budget"
+# What every session pays for, and what each skill costs when it loads. Keep these small.
+D=$(fresh); (cd "$D" && git init -q)
+c=$(echo '{}' | KEELCODE_HOME="$D/k" CLAUDE_PROJECT_DIR="$D" CLAUDE_PLUGIN_ROOT="$ROOT" bash "$HOOK" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]))')
+[ "$c" -le 3600 ] && ok || no "zero-file startup context too big: $c chars (budget 3600)"
+d=0; for f in "$ROOT"/skills/*/SKILL.md; do n=$(sed -n 's/^description: //p' "$f" | wc -c); d=$((d + n)); [ "$n" -le 200 ] && ok || no "description too long ($n chars): $f"; done
+[ "$d" -le 2800 ] && ok || no "all descriptions together too long: $d chars (budget 2800)"
+for f in "$ROOT"/skills/*/SKILL.md; do n=$(wc -c < "$f"); [ "$n" -le 3000 ] && ok || no "SKILL.md too big ($n chars, budget 3000; move detail to references/): $f"; done
+rm -rf "$D"
 
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]

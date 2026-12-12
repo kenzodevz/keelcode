@@ -4,7 +4,7 @@
 # Safe to re-run: managed parts are replaced, your own content and project memory are never touched.
 set -euo pipefail
 
-VERSION="3.0.0"
+VERSION="3.1.0"
 SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TPL="$SRC/template"
 SKILLS_SRC="$SRC/skills"
@@ -197,7 +197,7 @@ remove_legacy() {
   done
   for f in "$TARGET"/.claude/agents/ae-review-*.md "$TARGET"/.claude/agents/keel-review-*.md; do remove "$f"; done
   # Skills that were merged into others
-  for old in keelcode-ship; do remove "$TARGET/.agents/skills/$old"; remove "$TARGET/.claude/skills/$old"; done
+  for old in keelcode-ship keelcode-discover keelcode-harden keelcode-spike keelcode-lean keelcode-document; do remove "$TARGET/.agents/skills/$old"; remove "$TARGET/.claude/skills/$old"; done
   remove "$TARGET/.agents/scripts/ae"
   remove "$TARGET/.agents/scripts/keel"
   for old in agentic-engineering keel; do
@@ -393,7 +393,7 @@ if [ "$CI" = 1 ]; then
   seed_file "$ADP/github/keelcode-guards.yml" "$TARGET/.github/workflows/keelcode-guards.yml"
 fi
 
-echo "Done. Next: open the project in your agent and ask it to run the keelcode-discover skill."
+echo "Done. Next: open the project in your agent and ask it to run the keelcode-setup skill."
 if [ "$DRY" = 0 ] && [ -d "$TARGET/.agents/skills" ]; then
   sh "$TARGET/.agents/scripts/validate-skills.sh" "$TARGET/.agents/skills" | sed 's/^/  /' || true
 fi

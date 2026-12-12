@@ -1,11 +1,8 @@
----
-name: keelcode-lean
-description: Save tokens and keep context small with concise replies, targeted reading, capped command output, handoff notes and delegated searches. Use on every task as standing habits, and especially in long sessions, large repos, big logs, or when context is filling up.
----
+# Token habits
 
-# Lean (token habits)
+(Formerly the keelcode-lean skill.)
 
-## Quick card
+## Steps
 
 **Read less**
 1. Search before you open: `grep -rn`/`rg` for the symbol, then read only the lines around it (an offset and limit, or `sed -n '120,180p'`).
@@ -25,8 +22,6 @@ description: Save tokens and keep context small with concise replies, targeted r
 9. A big search or investigation (many files)? If you can start a sub-agent, give it the question and take back only its answer.
 
 Never trade correctness for tokens: still run the full check run, and still paste every failure with its error.
-
-The rest of this file explains each habit. Read the part you need when one is unclear.
 
 ## Why it matters
 

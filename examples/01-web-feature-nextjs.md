@@ -14,7 +14,7 @@ Claude Code also accepts `/keelcode-workflow …`; Codex `$keelcode-workflow …
 
 ## 1. Discover
 
-The agent reads `.agents/project/profile.md`. It's the placeholder, so `keelcode-discover` runs and writes:
+The agent reads `.agents/project/profile.md`. It's the placeholder, so `keelcode-setup` runs and writes:
 
 ```
 Profile: .agents/project/profile.md (new)

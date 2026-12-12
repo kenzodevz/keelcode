@@ -109,7 +109,7 @@ KeelCode status for shop
   ·  Learning mode: OFF
   🧠 Learning from past chats: ON
 
-Next step: ask your AI to run keelcode-discover (it learns your project)
+Next step: just ask your AI for something: it learns your project first (keelcode-setup)
 ```
 
 ## Overview
@@ -122,7 +122,7 @@ your-project/
 ├── .agents/
 │   ├── skills/keelcode-*/SKILL.md   ← 13 skills, loaded only when needed (open Agent Skills format)
 │   ├── scripts/               ← keelcode (helper CLI), guard-tests.sh, check-evidence.sh, validate-skills.sh
-│   ├── project/profile.md     ← what this project is — written by the agent (keelcode-discover)
+│   ├── project/profile.md     ← what this project is — written by the agent (keelcode-setup)
 │   ├── project/lessons.md     ← mistakes turned into rules (keelcode-improve)
 │   ├── recipes/verify.md      ← how to check and run this project in isolation (keelcode-verify)
 │   └── recipes/checks.sh      ← the one check command agents and CI both run (keelcode-verify)
@@ -142,16 +142,12 @@ Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so e
 | Skill | Phase | Origin |
 | --- | --- | --- |
 | `keelcode-workflow` | Orchestrates the whole cycle, task sizing, delegation, fix loop | `building.md` (generalised) |
-| `keelcode-discover` | Profiles stack, architecture, commands, conventions, risks | new |
 | `keelcode-specify` | SDD: requirements, Given/When/Then acceptance criteria, non-goals | new |
 | `keelcode-plan` | Design + ordered tasks with *Done when*, plus a plan-cutting review | new (plan-writer/plan-reviewer roles) |
-| `keelcode-spike` | Prove one risky assumption with throwaway code | `factory-spike` (kept) |
 | `keelcode-tdd` | Test first: red, green, tidy, plus rules for honest tests | `factory-tdd` + `writing-good-tests.md` (rewritten) |
 | `keelcode-debug` | Reproduce → hypothesize → prove cause → test → fix | new |
 | `keelcode-verify` | Check ladder, isolated environment, recipe, UI evidence | `factory-test-env` (generalised) |
-| `keelcode-harden` | Security, privacy, performance, scalability, reliability, a11y, responsiveness | new |
 | `keelcode-review` | Cold review: 4 lenses in parallel, lead verifies, max 3 rounds | `review.md` (generalised) |
-| `keelcode-document` | Specs, ADRs, architecture, README, changelog | new |
 | `keelcode-git` | Professional Git and GitHub: branches, commit conventions, sync, opening and merging PRs with approval gates, reviews, merge conflicts, releases, CI/CD, repository security, without ever losing work | `ready.md` + `merging.md`, extended |
 | `keelcode-improve` | Lessons, recipe repair, debt log, skill improvements | new |
 | `keelcode-design-match` | Rebuild a design from an image, a Figma frame or your own page; screenshot, pixel-compare and fix until the match is 98% or more | new |
@@ -159,7 +155,6 @@ Project knowledge (profile, lessons, recipes, specs) lives **in the repo**, so e
 | `keelcode-database` | Safe schema changes, migrations, batched backfills, indexes and slow-query fixes; destructive database commands are guarded | new |
 | `keelcode-algorithms` | Data structures and algorithms: picks the right structure and pattern, proves the Big O with a brute-force oracle test and `keelcode scale` measurements, and gives hints instead of answers when you're practicing | new |
 | `keelcode-optimize` | Faster, smoother, cleaner code: measure, fix the biggest cost, tidy for maintainability, prove it with before → after numbers | new |
-| `keelcode-lean` | Token habits: targeted reading, capped output, concise replies, handoff notes, delegated searches | new |
 
 Task size decides how much of the cycle runs: a typo goes straight to implement-and-verify; a payments change gets every phase plus a spike, hardening and review. See the table in `AGENTS.md`.
 
@@ -230,7 +225,7 @@ bash ~/keelcode/install.sh --target . --agents gemini --hooks   # Gemini CLI
 bash ~/keelcode/install.sh --target . --agents all --hooks      # every supported agent
 ```
 
-Then, in your AI, once per project: *"Run the keelcode-discover skill, then the keelcode-verify skill."* Update later with `git -C ~/keelcode pull`, then run the install line again; project notes are kept.
+Then, in your AI, once per project: *"Run the keelcode-setup skill, then the keelcode-verify skill."* Update later with `git -C ~/keelcode pull`, then run the install line again; project notes are kept.
 
 Options:
 
@@ -291,7 +286,7 @@ When new skills or fixes are added to this repository, update the copy your AI u
 Start every project with discovery:
 
 ```
-Run the keelcode-discover skill.
+Run the keelcode-setup skill.
 ```
 
 Then just describe the work. The core instructs the agent to size the task and pick phases; you can also name a skill to force it:
@@ -300,7 +295,7 @@ Then just describe the work. The core instructs the agent to size the task and p
 Use keelcode-workflow: add CSV export to the invoices page.
 Use keelcode-debug: the nightly job fails with "connection reset" since Tuesday.
 Use keelcode-review on branch feature/csv-export against main.
-Use keelcode-harden on src/auth — security and reliability lenses.
+Use keelcode-review on src/auth with the hardening pass: security and reliability lenses.
 Use keelcode-improve: we keep breaking the migrations; work out why and fix the process.
 ```
 
@@ -426,15 +421,26 @@ It asks only when two readings would build different things and a wrong guess wo
 
 ### Saving tokens
 
-Every token in the context is paid for again on every turn, so the system builds token-saving habits into every agent:
+Every token in the context is paid for again on every turn, so KeelCode keeps its own footprint small and builds token-saving habits into the agent.
+
+**What KeelCode itself costs** (about 4 characters per token; tests keep these budgets):
+
+| | v3.0 | Now |
+| --- | --- | --- |
+| Every session: startup rules + skill descriptions | ~2,650 tokens | **~1,380 tokens** |
+| A typical feature task: workflow + tdd + verify + git skills | ~10,100 tokens | **~1,780 tokens** |
+
+How: each `SKILL.md` holds only its quick card (the steps). The reasons, examples and checklists sit in the skill's `references/` and load only when a step is unclear. Sixteen skills with short descriptions instead of twenty-one, and no `AGENTS.md` to read in zero-file mode. The steps themselves (failing test first, full checks, proof) are never cut.
+
+**Habits the agent follows:**
 
 | Habit | How it's enforced |
 | --- | --- |
-| **Read less:** search first, read only the needed lines, never re-read an edited file, use the profile instead of re-exploring | `AGENTS.md` *Token habits*, the `keelcode-lean` skill, the startup hook |
+| **Read less:** search first, read only the needed lines, never re-read an edited file, use the profile instead of re-exploring | `AGENTS.md` *Token habits*, `keelcode-workflow` (token-habits reference), the startup hook |
 | **Print less:** long commands go through `keelcode run -- <cmd>`, which shows a 15-line tail on success; on failure it shows the head, every error line and the tail, and keeps the full log in a file | `bash .agents/scripts/keelcode run` |
 | **Write less:** results, not narration; diffs, not whole files | Core rules and the result block |
 | **Remember less:** a 40-line `handoff.md` per task, rewritten at each phase end. The plugin's startup hook reloads it after `/clear`, compaction or a new session | `keelcode handoff`, plus the startup hook |
-| **Delegate:** big searches go to sub-agents, which return only the answer | `keelcode-workflow`, `keelcode-lean` |
+| **Delegate:** big searches go to sub-agents, which return only the answer | `keelcode-workflow` |
 
 The line is drawn at correctness: no check is skipped and no failure is hidden to save tokens.
 

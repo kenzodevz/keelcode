@@ -49,7 +49,7 @@ Use `keelcode-algorithms` or `keelcode-security` as a model. Tick every box; a s
    - Front matter: `name` (same as the folder) and a `description` that says what it does and **when to use it**, with the words users actually type ("slow", "Big O", "is it safe"). The description decides when agents pick it.
    - A `## Quick card` within the first 12 lines of the body, 30 lines at most, as numbered steps a small model can follow. Name the verification step and the command that proves it.
    - A "Never:" line for the dangerous shortcuts.
-   - Details after the card; long tables and templates go in `references/`.
+   - Nothing after the card except one line pointing to `references/guide.md`. Reasons, examples, tables and templates go in `references/` (loaded only when needed).
 3. **Routing, in four places** (keep the wording short):
    - `hooks/session-start.sh`: one line under the routes list.
    - `template/AGENTS.md`: one row in the skills table.
@@ -97,7 +97,7 @@ Users see the new version through `keelcode status`, and the plugins refresh eac
 ## Rules that keep it working
 
 - **Test first.** No change without a test that failed before it.
-- **Size budgets** (tests enforce them): startup hook context 4,500 characters or fewer, small-tier managed block 70 lines or fewer, Quick cards 30 lines or fewer. Tokens spent here are spent in every session of every user.
+- **Size budgets** (the `token-budget` test enforces them): zero-file startup context ≤ 3,600 characters, each `SKILL.md` ≤ 3,000, each description ≤ 200 and all descriptions together ≤ 2,800, small-tier managed block ≤ 70 lines, quick cards ≤ 30 lines. Tokens spent here are spent in every session of every user. Before adding a skill, ask whether it can be a reference file in an existing one.
 - **One source of truth:** skills live only in `skills/`; hooks only in `hooks/`. Don't copy them elsewhere.
 - **Plain words.** Users include students and beginners. Short sentences, real examples, no jargon without a one-line explanation.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).

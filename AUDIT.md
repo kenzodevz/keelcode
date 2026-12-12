@@ -1,5 +1,7 @@
 # Audit of the original "factory" skills
 
+> Note (v3.1): `keelcode-discover`, `-harden`, `-spike`, `-lean` and `-document` were later merged into `keelcode-setup`, `-review`, `-plan` and `-workflow` (as reference files) to save tokens. Names below are as they were at the time of the audit.
+
 Audited 14 uploaded files on 2026-12-01 before any redesign.
 
 ## 1. Inventory

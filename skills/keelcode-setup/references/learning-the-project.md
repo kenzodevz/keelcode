@@ -1,14 +1,11 @@
----
-name: keelcode-discover
-description: Analyze a codebase's stack, structure, architecture, commands and conventions and write the project profile. Use when entering a repo for the first time, when .agents/project/profile.md is missing or stale, or before changing an unfamiliar area.
----
+# Learning the project (discover)
 
-# Discover
+(Formerly the keelcode-discover skill.)
 
-## Quick card
+## Steps
 
 1. Run `bash .agents/scripts/keelcode discover --write`. It writes `.agents/project/facts.md`.
-2. Open `references/profile-template.md`.
+2. Open `profile-template.md`.
 3. Fill `.agents/project/profile.md` from the facts. Copy commands exactly as they appear in the facts.
 4. Open 3 source files and their tests in the area you will change. Write what you see under *Conventions*: naming, errors, test style.
 5. Trace one request from its entry point through the layers. Write 3–6 lines under *Architecture*.
@@ -18,9 +15,7 @@ description: Analyze a codebase's stack, structure, architecture, commands and c
 Done when: `profile.md` has no `<...>` placeholders left in Stack, Commands and Conventions.
 Never: read `.env` values, run deploy or migrate commands, or guess a command you did not see.
 
-The rest of this file explains each step. Read the part you need when a step is unclear.
-
-Learn the project once, write it down, and let every later task start from facts instead of guesses. The output is `.agents/project/profile.md`, in the shape of [references/profile-template.md](references/profile-template.md).
+Learn the project once, write it down, and let every later task start from facts instead of guesses. The output is `.agents/project/profile.md`, in the shape of [references/profile-template.md](profile-template.md).
 
 ## When
 

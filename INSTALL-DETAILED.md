@@ -149,7 +149,7 @@ bash ~/keelcode/install.sh --target . --hooks --tier small
 ✅ **Check:** the terminal prints many lines like `write AGENTS.md` and ends with:
 
 ```
-Done. Next: open the project in your agent and ask it to run the keelcode-discover skill.
+Done. Next: open the project in your agent and ask it to run the keelcode-setup skill.
   OK: 13 skills valid
 ```
 
@@ -191,7 +191,7 @@ my-project/
 2. Type this message to the AI:
 
 ```
-Run the keelcode-discover skill, then the keelcode-verify skill to set up checks.sh.
+Run the keelcode-setup skill, then the keelcode-verify skill to set up checks.sh.
 ```
 
 The AI will:
@@ -295,7 +295,7 @@ This removes the system but keeps your own files and project notes.
 cd my-project                                                     # 1. go to your project
 git add -A && git commit -m "backup"                              # 2. save a backup
 bash ~/keelcode/install.sh --target . --hooks   # 3. install
-# 4. open your AI and type:  Run the keelcode-discover skill, then the keelcode-verify skill.
+# 4. open your AI and type:  Run the keelcode-setup skill, then the keelcode-verify skill.
 git add -A && git commit -m "Add KeelCode"      # 5. save
 ```
 
