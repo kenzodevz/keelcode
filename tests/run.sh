@@ -1474,5 +1474,37 @@ d=0; for f in "$ROOT"/skills/*/SKILL.md; do n=$(sed -n 's/^description: //p' "$f
 for f in "$ROOT"/skills/*/SKILL.md; do n=$(wc -c < "$f"); [ "$n" -le 3000 ] && ok || no "SKILL.md too big ($n chars, budget 3000; move detail to references/): $f"; done
 rm -rf "$D"
 
+# ---------- verify skips when nothing changed ----------
+t "verify-unchanged-skip"
+R=$(gitrepo); inst --target "$R" --plugin; CNT=$(mktemp)
+printf '#!/usr/bin/env bash\nset -e\nCONFIGURED=1\necho run >> "%s"\n[ ! -f FAILME ]\necho ok\n' "$CNT" > "$R/.agents/recipes/checks.sh"
+git -C "$R" add -A; git -C "$R" commit -qm setup --no-verify
+runs() { wc -l < "$CNT" | tr -d ' '; }
+[ "$(ae_rc "$R" verify)" = 0 ] && ok || no "first verify failed: $(tail -5 /tmp/keelcode-cli.log)"
+[ "$(runs)" = 1 ] && ok || no "checks should run once, ran $(runs)"
+[ "$(ae_rc "$R" verify)" = 0 ] && ok || no "second verify failed"
+[ "$(runs)" = 1 ] && ok || no "unchanged code should not re-run checks (ran $(runs))"
+assert_grep /tmp/keelcode-cli.log "RESULT: PASS"
+assert_grep /tmp/keelcode-cli.log "unchanged since the last PASS"
+# committing the same code keeps the PASS
+echo "x" > "$R/new.txt"; ae_rc "$R" verify >/dev/null; n=$(runs)
+git -C "$R" add -A; git -C "$R" commit -qm add --no-verify
+ae_rc "$R" verify >/dev/null; [ "$(runs)" = "$n" ] && ok || no "a commit of the verified code should not re-run checks"
+# handoff and other memory notes don't count as code changes
+echo "note" > "$R/.agents/project/handoff.md"; ae_rc "$R" verify >/dev/null; [ "$(runs)" = "$n" ] && ok || no "memory notes should not invalidate the PASS"
+# any real change re-runs
+echo "y" >> "$R/new.txt"; ae_rc "$R" verify >/dev/null; [ "$(runs)" = $((n + 1)) ] && ok || no "an edit must re-run checks"
+echo "z" > "$R/untracked.js"; ae_rc "$R" verify >/dev/null; [ "$(runs)" = $((n + 2)) ] && ok || no "a new file must re-run checks"
+# --force always runs; a changed recipe re-runs; a different --base re-runs
+ae_rc "$R" verify --force >/dev/null; [ "$(runs)" = $((n + 3)) ] && ok || no "--force must run"
+echo "# tweak" >> "$R/.agents/recipes/checks.sh"; ae_rc "$R" verify >/dev/null; [ "$(runs)" = $((n + 4)) ] && ok || no "a changed recipe must re-run"
+ae_rc "$R" verify --base main >/dev/null; [ "$(runs)" = $((n + 5)) ] && ok || no "a different --base must re-run"
+# a FAIL is never cached
+touch "$R/FAILME"; [ "$(ae_rc "$R" verify)" = 1 ] && ok || no "should fail"
+[ "$(ae_rc "$R" verify)" = 1 ] && ok || no "a failure must not be cached"
+[ "$(runs)" = $((n + 7)) ] && ok || no "failed runs must re-run each time"
+rm -f "$R/FAILME"; [ "$(ae_rc "$R" verify)" = 0 ] && ok || no "should pass again"
+rm -rf "$R" "$CNT"
+
 echo "passed: $pass  failed: $failed"
 [ "$failed" -eq 0 ]

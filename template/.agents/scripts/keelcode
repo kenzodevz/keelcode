@@ -5,7 +5,8 @@
 #   keelcode discover [--write]            Print project facts (stack, commands, tests, CI, env names, risk paths).
 #                                    --write saves them to .agents/project/facts.md
 #   keelcode spec new <id> <slug> <title>  Create docs/specs/<id>-<slug>/spec.md and plan.md from the templates
-#   keelcode verify [--base <ref>]         Run checks.sh + test guard + spec evidence; print the result block
+#   keelcode verify [--base <ref>] [--force]  Run checks.sh + test guard + spec evidence; print the result block.
+#                                          Skips the run when the code hasn't changed since the last PASS
 #   keelcode run -- <command...>           Run a command, keep the full log in a file, print only what matters:
 #                                    a short tail on success; on failure the head, every error line and the tail
 #   keelcode shot <url|file> <out.png> [--width W] [--height H] [--dry-run]
@@ -70,7 +71,7 @@ pick_python() {
   return 1
 }
 
-usage() { sed -n '2,40p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,41p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 friendly_help() {
   cat <<EOF
@@ -319,12 +320,29 @@ default_base() {
   done
 }
 
+# Fingerprint of the code being verified: the whole working tree (tracked and new files, minus
+# ignored ones and KeelCode's own notes), the --base and the check recipe. Commits don't change it,
+# so verifying, then committing the same code, doesn't run the checks twice.
+verify_key() { # verify_key BASE CHECKS
+  git rev-parse --git-dir >/dev/null 2>&1 || return 1
+  local idx gi tree c=""
+  idx=$(mktemp); gi=$(git rev-parse --git-path index)
+  if [ -f "$gi" ]; then cp "$gi" "$idx"; else rm -f "$idx"; fi
+  GIT_INDEX_FILE="$idx" git add -A . >/dev/null 2>&1 &&
+    GIT_INDEX_FILE="$idx" git rm -r -q --cached --ignore-unmatch .agents/project >/dev/null 2>&1 &&
+    tree=$(GIT_INDEX_FILE="$idx" git write-tree 2>/dev/null) || { rm -f "$idx"; return 1; }
+  rm -f "$idx"
+  [ -f "$2" ] && c=$(git hash-object "$2" 2>/dev/null)
+  printf '%s %s %s\n' "$tree" "${1:--}" "${c:--}"
+}
+
 verify() {
-  local base=""
+  local base="" force=0
   while [ $# -gt 0 ]; do
     case "$1" in
-      --base) base=${2:-}; [ -n "$base" ] || { echo "usage: keelcode verify [--base <ref>]" >&2; exit 2; }; shift 2 ;;
-      *) echo "usage: keelcode verify [--base <ref>]" >&2; exit 2 ;;
+      --base) base=${2:-}; [ -n "$base" ] || { echo "usage: keelcode verify [--base <ref>] [--force]" >&2; exit 2; }; shift 2 ;;
+      --force) force=1; shift ;;
+      *) echo "usage: keelcode verify [--base <ref>] [--force]" >&2; exit 2 ;;
     esac
   done
   cd "$ROOT" || exit 2
@@ -333,6 +351,16 @@ verify() {
   # 1. Project checks
   local checks="$AGENTS_DIR/recipes/checks.sh" cstatus
   if [ "$MODE" = zero ] && [ ! -f "$checks" ] && [ -f "$HERE/../recipes/checks.sh" ]; then mkdir -p "$AGENTS_DIR/recipes"; cp "$HERE/../recipes/checks.sh" "$checks"; fi
+
+  # 0. Nothing changed since the last PASS? Don't run everything again.
+  [ -d "$AGENTS_DIR/project" ] && ensure_gitignored ".agents/project/last-verify.txt"
+  local key="" last="$AGENTS_DIR/project/last-verify.txt" keyf="$AGENTS_DIR/project/last-verify.key"
+  key=$(verify_key "$base" "$checks") || key=""
+  if [ "$force" = 0 ] && [ -n "$key" ] && [ -f "$keyf" ] && [ "$(cat "$keyf")" = "$key" ] && [ -f "$last" ] && read -r res when rest < "$last" && [ "$res" = PASS ]; then
+    echo "No code changes since the last PASS ($when $rest), so the checks were not run again."
+    echo "RESULT: PASS (unchanged since the last PASS; run with --force to check again)"
+    rm -rf "$tmp"; return 0
+  fi
   if [ ! -f "$checks" ]; then
     cstatus="missing (run the keelcode-verify skill)"; : > "$tmp/checks"
   else
@@ -385,6 +413,7 @@ verify() {
     printf '%s %s %s@%s\n' "$([ "$fail" = 1 ] && echo FAIL || echo PASS)" "$(date '+%Y-%m-%d %H:%M')" \
       "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo -)" "$(git rev-parse --short HEAD 2>/dev/null || echo -)" \
       > "$AGENTS_DIR/project/last-verify.txt"
+    if [ "$fail" = 0 ] && [ -n "$key" ] && [ "$cstatus" = pass ]; then printf '%s\n' "$key" > "$keyf"; else rm -f "$keyf"; fi
   fi
   rm -rf "$tmp"
   return $fail

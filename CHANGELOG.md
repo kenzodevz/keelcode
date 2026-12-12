@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.1.1 — 2026-12-12
+- **Faster commits: `keelcode verify` doesn't run the checks twice.** It remembers a fingerprint of the code at the last PASS (every tracked and new file, the `--base` and the check recipe). If nothing changed, it answers `RESULT: PASS (unchanged since the last PASS)` at once, so verifying and then committing the same code no longer re-runs the whole suite. Commits don't change the fingerprint; edits, new files, a changed recipe or a different `--base` do. Notes in `.agents/project/` don't count. A failure is never remembered, and `--force` always runs.
+
 ## 3.1.0 — 2026-12-12
 - **About half the tokens per session and about 80% fewer per task.** Measured: every session (startup rules + skill descriptions) went from ~2,650 to ~1,380 tokens; the four skills a feature task loads (workflow, tdd, verify, git) from ~10,100 to ~1,780 tokens.
 - **Quick-card-only skills.** Every `SKILL.md` now holds just its steps; the reasons, examples and checklists moved to `references/guide.md`, which the agent opens only when a step is unclear. The test-first rule and "I understand:" stay in the cards.

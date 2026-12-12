@@ -306,7 +306,7 @@ bash .agents/scripts/keelcode help                    # friendly guide for new u
 bash .agents/scripts/keelcode status                  # set up? learning mode, lessons, last check, next step
 bash .agents/scripts/keelcode discover --write        # project facts → .agents/project/facts.md
 bash .agents/scripts/keelcode spec new 142 csv-export "Invoice CSV export"
-bash .agents/scripts/keelcode verify                  # checks + guard + evidence → RESULT: PASS/FAIL
+bash .agents/scripts/keelcode verify                  # checks + guard + evidence → RESULT: PASS/FAIL (instant if the code hasn't changed since the last PASS; --force runs anyway)
 bash .agents/scripts/keelcode run -- npm test         # short output; full log kept in a file
 bash .agents/scripts/keelcode handoff                 # the task's 40-line memory for the next session
 bash .agents/scripts/keelcode repo-check              # git hygiene: branch, .gitignore, tracked secrets, big files, commit style
