@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+ <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123512"/><stop offset="1" stop-color="#041204"/></linearGradient>
+ <radialGradient id="vig" cx="0.5" cy="0.45" r="0.7"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient>
+ <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0 H0 V64" fill="none" stroke="#fff" stroke-opacity="0.05" stroke-width="2"/></pattern>
+ <radialGradient id="body" gradientUnits="userSpaceOnUse" cx="380" cy="300" r="620"><stop offset="0" stop-color="#E6FF9A"/><stop offset="0.45" stop-color="#A6EA3E"/><stop offset="1" stop-color="#5DA81A"/></radialGradient>
+ <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0.35" stop-color="#041004"/><stop offset="1" stop-color="#2E4F12"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+ <filter id="blur8" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+ <clipPath id="tileClip"><rect width="1024" height="1024" rx="230"/></clipPath>
+</defs>
+<g clip-path="url(#tileClip)"><rect width="1024" height="1024" fill="url(#tile)"/><rect width="1024" height="1024" fill="url(#grid)"/><rect width="1024" height="1024" fill="url(#vig)"/><rect x="3" y="3" width="1018" height="1018" rx="228" fill="none" stroke="#fff" stroke-opacity="0.10" stroke-width="6"/>
+<g transform="rotate(-8 512 512) translate(0 10)"><clipPath id="bc"><rect x="232" y="262" width="560" height="500" rx="96"/></clipPath>
+  <g opacity="0.4" filter="url(#soft)"><rect x="232" y="262" width="560" height="500" rx="96" fill="#A6EA3E"/></g>
+  <g transform="translate(0 34)" opacity="0.55" filter="url(#soft)"><rect x="232" y="262" width="560" height="500" rx="96" fill="#000"/></g>
+  <rect x="232" y="262" width="560" height="500" rx="96" fill="url(#body)"/>
+  <g clip-path="url(#bc)"><g filter="url(#blur8)"><rect x="232" y="262" width="560" height="500" rx="96" fill="none" stroke="#3F7A10" stroke-width="44" opacity="0.55"/></g><rect x="200" y="230" width="640" height="118" fill="#3F7A10" opacity="0.45"/>
+      <rect x="232" y="348" width="560" height="6" fill="#fff" opacity="0.25"/>
+      <circle cx="310" cy="305" r="17" fill="#041004" opacity="0.75"/><circle cx="364" cy="305" r="17" fill="#041004" opacity="0.5"/><circle cx="418" cy="305" r="17" fill="#041004" opacity="0.3"/>
+      <path d="M300 372 Q512 356 724 372 L724 420 Q512 400 300 420 Z" fill="url(#shine)" opacity="0.5"/><rect width="1024" height="1024" fill="#fff" filter="url(#grain)"/></g>
+  <ellipse cx="432" cy="488" rx="50" ry="74" transform="rotate(-8 432 488)" fill="url(#eye)"/><ellipse cx="450" cy="444" rx="16" ry="14" fill="#fff"/><circle cx="416" cy="534" r="6" fill="#fff" opacity="0.35"/><ellipse cx="592" cy="488" rx="50" ry="74" transform="rotate(-8 592 488)" fill="url(#eye)"/><ellipse cx="610" cy="444" rx="16" ry="14" fill="#fff"/><circle cx="576" cy="534" r="6" fill="#fff" opacity="0.35"/>
+  <polyline points="414,604 456,634 414,664" fill="none" stroke="#041004" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="486" y="646" width="86" height="24" rx="12" fill="#041004"/></g></g></svg>

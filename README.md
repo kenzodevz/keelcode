@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" width="180" alt="KeelCode logo">
+</p>
+
 # KeelCode
 
 *Keeps your AI on course.* An agentic engineering system for any AI coding agent.
