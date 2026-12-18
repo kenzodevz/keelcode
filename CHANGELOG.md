@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 3.1.2 — 2026-12-18
+- **README brought up to date:** zero-file mode explained first, all 16 skills listed (setup and help were missing), the 14 evals, `keelcode where` and `keelcode clean`, and where memory files live.
 - **New logo:** a friendly terminal character, in `assets/logo.svg` (with a 512 px `assets/logo.png`), shown at the top of the README.
 
 ## 3.1.1 — 2026-12-12
